@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>뽁뽁이 팡팡</title>
+<style>
+  * { box-sizing: border-box; }
+  :root { color-scheme: light; }
+  html, body { width: 100%; height: 100%; margin: 0; }
+  body {
+    overflow: hidden;
+    background: #fff;
+    color: #44515c;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Noto Sans KR", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    padding: max(8px, env(safe-area-inset-top)) 14px max(8px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(6px, 1.2vh, 12px);
+  }
+  .intro { flex: 0 0 auto; text-align: center; }
+  h1 {
+    margin: 0;
+    color: #394956;
+    font-size: clamp(22px, 4.2vh, 32px);
+    line-height: 1.15;
+    font-weight: 780;
+    letter-spacing: -1.4px;
+  }
+  .subtitle {
+    margin: 5px 0 0;
+    color: #98a6b1;
+    font-size: clamp(11px, 1.7vh, 13px);
+    letter-spacing: -.15px;
+  }
+  .toolbar {
+    flex: 0 0 auto;
+    min-height: 32px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+  }
+  .counter { color: #8996a1; font-size: 12px; white-space: nowrap; }
+  .counter strong { color: #438fbb; font-size: 15px; margin: 0 2px; font-variant-numeric: tabular-nums; }
+  .reset {
+    appearance: none;
+    border: 1px solid #e3eaf0;
+    background: linear-gradient(#fff, #f9fbfd);
+    color: #647482;
+    border-radius: 999px;
+    padding: 7px 13px;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(53, 82, 103, .04);
+    transition: background .18s, border-color .18s, transform .18s;
+  }
+  .reset:hover { background: #f4f9fc; border-color: #c8dae7; transform: translateY(-1px); }
+  .reset:active { transform: translateY(0) scale(.97); }
+
+  /* The sheet is a single, viewport-fitted square, so the page never scrolls. */
+  .sheet {
+    flex: 0 1 auto;
+    width: min(100%, calc(100dvh - 158px), 690px);
+    aspect-ratio: 1 / 1;
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+    gap: clamp(3px, 1.05vw, 9px);
+    padding: clamp(9px, 2.4vw, 20px);
+    border: 1px solid #e4edf3;
+    border-radius: clamp(15px, 3vw, 25px);
+    position: relative;
+    isolation: isolate;
+    background:
+      radial-gradient(ellipse at 18% 12%, rgba(255,255,255,.98), transparent 42%),
+      linear-gradient(145deg, rgba(238,248,253,.95), rgba(248,252,255,.96) 48%, rgba(231,243,250,.92));
+    box-shadow: 0 12px 38px rgba(67, 111, 140, .09), inset 0 1px 0 rgba(255,255,255,.95), inset 0 -2px 8px rgba(147,184,205,.10);
+  }
+  .sheet::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: -1;
+    opacity: .55;
+    background-image:
+      linear-gradient(rgba(255,255,255,.35) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.35) 1px, transparent 1px);
+    background-size: 25% 25%;
+  }
+  .bubble {
+    --shine-x: 29%;
+    --shine-y: 20%;
+    --tint: 0deg;
+    appearance: none;
+    border: 1px solid rgba(166, 201, 221, .56);
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    border-radius: 50%;
+    position: relative;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden;
+    transform: translateZ(0);
+    background:
+      radial-gradient(ellipse at var(--shine-x) var(--shine-y), rgba(255,255,255,.98) 0 3.5%, rgba(255,255,255,.83) 5.5%, rgba(255,255,255,.22) 12%, transparent 25%),
+      radial-gradient(ellipse at 70% 78%, rgba(109,163,194,.17), transparent 46%),
+      radial-gradient(circle at 50% 48%, rgba(255,255,255,.18) 0 39%, rgba(222,242,252,.37) 51%, rgba(255,255,255,.96) 61%, rgba(165,204,225,.72) 65%, rgba(255,255,255,.88) 70%, rgba(207,231,243,.62) 76%, rgba(255,255,255,.96) 83%, rgba(157,194,215,.28) 94%, rgba(255,255,255,.92) 100%),
+      linear-gradient(145deg, rgba(255,255,255,.96), rgba(199,226,240,.72));
+    box-shadow:
+      inset 1px 2px 3px rgba(255,255,255,.98),
+      inset -2px -3px 5px rgba(107,155,183,.17),
+      inset 0 0 0 1px rgba(255,255,255,.48),
+      0 2px 4px rgba(72,116,145,.11),
+      0 0 0 .5px rgba(255,255,255,.8);
+    filter: hue-rotate(var(--tint));
+    transition: transform .13s ease, filter .16s ease, box-shadow .16s ease, opacity .16s ease;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  /* Bright curved reflection along the top edge of the inflated plastic. */
+  .bubble::before {
+    content: "";
+    position: absolute;
+    left: 14%; top: 10%; width: 53%; height: 24%;
+    border-top: 1.5px solid rgba(255,255,255,.96);
+    border-radius: 60% 70% 0 0;
+    transform: rotate(-17deg);
+    filter: blur(.35px);
+    box-shadow: 0 -1px 2px rgba(255,255,255,.55);
+    opacity: .9;
+  }
+  /* Fine molded seam / circular rim. */
+  .bubble::after {
+    content: "";
+    position: absolute;
+    inset: 5.5%;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.72);
+    box-shadow: inset 0 1px 2px rgba(255,255,255,.48), 0 1px 1px rgba(112,159,187,.10);
+    opacity: .8;
+  }
+  .bubble:hover:not(.popped) {
+    transform: scale(1.035);
+    box-shadow: inset 1px 2px 4px #fff, inset -2px -3px 5px rgba(107,155,183,.16), 0 3px 7px rgba(72,116,145,.16);
+  }
+  .bubble:active:not(.popped) { transform: scale(.91); }
+  .bubble:focus-visible { outline: 2px solid #76b6dc; outline-offset: 2px; }
+  .bubble.popped {
+    cursor: default;
+    transform: scale(.94);
+    filter: none;
+    border-color: rgba(182,202,215,.48);
+    background:
+      radial-gradient(ellipse at 35% 29%, rgba(255,255,255,.96), transparent 22%),
+      radial-gradient(circle at 52% 53%, #d5e2e9 0 20%, #e9f1f5 31%, #c9d9e2 44%, #eff5f8 55%, #d9e5eb 69%, #f7fafc 100%);
+    box-shadow: inset 0 2px 7px rgba(91,125,146,.24), inset 0 -1px 2px rgba(255,255,255,.9), 0 1px 2px rgba(68,112,143,.04);
+  }
+  .bubble.popped::before { opacity: .25; transform: rotate(-17deg) scale(.65); }
+  .bubble.popped::after { opacity: .28; }
+  .bubble.just-popped { animation: pop .19s cubic-bezier(.2,.8,.2,1); }
+  @keyframes pop {
+    0% { transform: scale(1); }
+    38% { transform: scale(.84); }
+    68% { transform: scale(.97); }
+    100% { transform: scale(.94); }
+  }
+  .hint { flex: 0 0 auto; margin: 0; color: #a4b0b9; font-size: 11px; text-align: center; }
+
+  @media (min-width: 700px) and (min-height: 700px) {
+    .sheet { width: min( min(78vh, 690px), calc(100vw - 48px)); }
+  }
+  @media (max-width: 480px) {
+    .app { padding-left: 12px; padding-right: 12px; gap: 7px; }
+    .sheet { width: min(100%, calc(100dvh - 150px)); gap: 4px; padding: 10px; }
+    .toolbar { gap: 9px; }
+    .reset { padding: 7px 11px; }
+  }
+  @media (max-height: 520px) {
+    .app { gap: 4px; padding-top: 5px; padding-bottom: 5px; }
+    h1 { font-size: 21px; }
+    .subtitle { margin-top: 2px; font-size: 10px; }
+    .toolbar { min-height: 27px; }
+    .sheet { width: min(100%, calc(100dvh - 106px)); padding: 7px; gap: 3px; }
+    .hint { font-size: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="intro">
+    <h1>뽁뽁이 팡팡</h1>
+    <p class="subtitle">하나씩 톡, 기분 좋게 터뜨려 보세요.</p>
+  </header>
+  <div class="toolbar">
+    <div class="counter">터뜨린 뽁뽁이 <strong id="count">0</strong> / <span id="total">64</span></div>
+    <button class="reset" id="reset" type="button">↻ 다시 채우기</button>
+  </div>
+  <section class="sheet" id="sheet" aria-label="터뜨릴 수 있는 뽁뽁이"></section>
+  <p class="hint">마우스 클릭 또는 화면 터치로 뽁뽁이를 터뜨릴 수 있어요.</p>
+</main>
+<script>
+(() => {
+  const sheet = document.getElementById('sheet');
+  const countEl = document.getElementById('count');
+  const totalEl = document.getElementById('total');
+  const resetBtn = document.getElementById('reset');
+  const bubbleCount = 64;
+  let popped = 0;
+  let audioContext = null;
+
+  function playPop() {
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!audioContext) audioContext = new AudioContextClass();
+      if (audioContext.state === 'suspended') audioContext.resume();
+      const now = audioContext.currentTime;
+      const osc = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const filter = audioContext.createBiquadFilter();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(430 + Math.random() * 210, now);
+      osc.frequency.exponentialRampToValueAtTime(125 + Math.random() * 45, now + .052);
+      filter.type = 'lowpass';
+      filter.frequency.value = 1800 + Math.random() * 700;
+      gain.gain.setValueAtTime(.0001, now);
+      gain.gain.exponentialRampToValueAtTime(.095, now + .005);
+      gain.gain.exponentialRampToValueAtTime(.0001, now + .073);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioContext.destination);
+      osc.start(now);
+      osc.stop(now + .078);
+    } catch (_) {
+      // 오디오를 지원하지 않아도 터뜨리기 기능은 작동합니다.
+    }
+  }
+
+  function updateCount() {
+    countEl.textContent = popped;
+  }
+
+  function makeBubbles() {
+    sheet.innerHTML = '';
+    popped = 0;
+    totalEl.textContent = bubbleCount;
+    updateCount();
+
+    for (let i = 0; i < bubbleCount; i++) {
+      const bubble = document.createElement('button');
+      bubble.type = 'button';
+      bubble.className = 'bubble';
+      bubble.setAttribute('aria-label', `뽁뽁이 ${i + 1}`);
+      bubble.setAttribute('aria-pressed', 'false');
+      // Tiny variations make the molded plastic reflections feel less identical.
+      bubble.style.setProperty('--shine-x', `${25 + Math.random() * 12}%`);
+      bubble.style.setProperty('--shine-y', `${16 + Math.random() * 10}%`);
+      bubble.style.setProperty('--tint', `${(Math.random() - .5) * 9}deg`);
+
+      bubble.addEventListener('click', () => {
+        if (bubble.classList.contains('popped')) return;
+        bubble.classList.add('popped', 'just-popped');
+        bubble.setAttribute('aria-pressed', 'true');
+        popped++;
+        updateCount();
+        playPop();
+        window.setTimeout(() => bubble.classList.remove('just-popped'), 210);
+      });
+      sheet.appendChild(bubble);
+    }
+  }
+
+  resetBtn.addEventListener('click', makeBubbles);
+  makeBubbles();
+})();
+</script>
+</body>
+</html>
