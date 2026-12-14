@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SOFT — Tissue Pull Simulator</title>
+<style>
+:root{--ink:#454b52;--muted:#8b9299;--line:#e2e5e8;--paper:#f7f8f9}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#f1f3f4;color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:default}
+.topbar{position:fixed;z-index:2;top:0;left:0;right:0;padding:22px 28px;display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none}
+.brand{pointer-events:none}
+.brand strong{display:block;font-size:14px;letter-spacing:.24em;font-weight:800;color:#454b52}
+.brand span{display:block;margin-top:5px;font-size:10px;letter-spacing:.16em;color:#9ba1a7}
+.metrics{display:flex;gap:9px}
+.metric{min-width:88px;padding:9px 13px;border:1px solid #e2e5e8;background:rgba(255,255,255,.72);border-radius:12px;text-align:center;backdrop-filter:blur(10px)}
+.metric b{display:block;font-size:17px;line-height:1.1;font-variant-numeric:tabular-nums;color:#4d555d}
+.metric small{display:block;margin-top:4px;font-size:9px;letter-spacing:.1em;color:#a0a6ac}
+.actions{position:fixed;z-index:3;right:25px;bottom:22px}
+.actions button{border:1px solid #dfe3e6;border-radius:11px;background:rgba(255,255,255,.86);color:#69727a;padding:10px 13px;font-size:11px;letter-spacing:.03em;cursor:pointer;backdrop-filter:blur(10px);transition:.2s}
+.actions button:hover{background:#fff;border-color:#c8d0d6;transform:translateY(-1px)}
+@media(max-width:620px){
+ .topbar{padding:15px 14px}.brand strong{font-size:12px}.brand span{font-size:8px}.metrics{gap:5px}.metric{min-width:65px;padding:7px 8px;border-radius:9px}.metric b{font-size:14px}.metric small{font-size:8px}
+ .actions{right:12px;bottom:14px}.actions button{padding:9px 10px;font-size:10px}
+}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="각티슈에서 휴지를 잡아 위로 끌어당겨 뽑는 시뮬레이터"></canvas>
+<div class="topbar">
+  <div class="brand"><strong>SOFT / TISSUE</strong><span>FABRIC PHYSICS STUDY</span></div>
+  <div class="metrics">
+    <div class="metric"><b id="pullCount">0</b><small>PULLED</small></div>
+    <div class="metric"><b id="airCount">0</b><small>IN MOTION</small></div>
+  </div>
+</div>
+<div class="actions"><button id="resetBtn" type="button">휴지 정리 ↻</button></div>
+<script>
+(() => {
+'use strict';
+const canvas = document.getElementById('scene');
+const ctx = canvas.getContext('2d');
+const pullCountEl = document.getElementById('pullCount');
+const airCountEl = document.getElementById('airCount');
+const resetBtn = document.getElementById('resetBtn');
+
+let W=0,H=0,DPR=1,clock=0,lastTime=0;
+let sheets=[];
+let pullCount=0;
+let drag=null;
+let nextSheetId=1;
+let lastAirCountUpdate=0;
+
+const rand=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+function geometry(){
+  const floorY=H-(H<560?42:54);
+  const boxW=Math.min(W*(W<520?.58:.32),292);
+  const boxH=H<560?132:164;
+  const depth=26;
+  const boxX=(W-boxW)/2;
+  const boxY=floorY-boxH;
+  return {floorY,boxW,boxH,depth,boxX,boxY,cx:W/2,slotX:W/2+depth*.43,slotY:boxY-3};
+}
+
+function resize(){
+  const oldW=W,oldH=H;
+  W=window.innerWidth;H=window.innerHeight;
+  DPR=Math.min(window.devicePixelRatio||1,1.65);
+  canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);
+  canvas.style.width=W+'px';canvas.style.height=H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  if(oldW&&oldH){
+    const sx=W/oldW,sy=H/oldH;
+    for(const sheet of sheets){
+      for(const p of sheet.points){p.x*=sx;p.px*=sx;p.y*=sy;p.py*=sy;}
+      sheet.width*=sx;sheet.height*=sy;
+    }
+  }
+}
+window.addEventListener('resize',resize,{passive:true});
+resize();
+
+class ClothSheet{
+  constructor(id,centerX,topY,width,height,vx,vy,spin){
+    this.id=id;this.cols=11;this.rows=17;this.width=width;this.height=height;
+    this.points=[];this.links=[];this.age=0;this.sleeping=false;this.restFrames=0;
+    this.baseHue=rand(-2,2);this.alpha=rand(.88,.96);this.textureSeed=Math.random()*10000;
+    this.spin=spin;
+    const c=this.cols,r=this.rows;
+    // Every sheet leaves the box with its own slight twist and soft, irregular folds.
+    const tilt=rand(-.34,.34),ct=Math.cos(tilt),st=Math.sin(tilt);
+    const foldA=rand(2.4,5.8),foldB=rand(1.6,4.2),phase=rand(0,Math.PI*2);
+    for(let j=0;j<r;j++){
+      for(let i=0;i<c;i++){
+        const u=i/(c-1),v=j/(r-1);
+        const lx=(u-.5)*width;
+        const ly=(v-.5)*height;
+        const edgeCurl=(Math.pow(Math.abs(u-.5)*2,2)*Math.sin(v*foldA+phase)*rand(2.5,5.5));
+        const ripple=Math.sin(v*foldA+u*foldB+phase)*rand(2.5,5.2)
+          +Math.sin(u*10.5-v*3.2+phase)*rand(1.0,2.5)
+          +edgeCurl;
+        const x=centerX+lx*ct-ly*st+ripple;
+        const y=topY+height*.5+lx*st+ly*ct
+          +Math.sin(u*4.8+phase)*Math.sin(v*3.2)*3.2;
+        // A small rotational impulse and independent flutter impulses give each sheet a soft, irregular lift.
+        const localVx=vx-spin*ly+Math.sin(v*7.1+u*3.7+phase)*rand(.18,.62)+rand(-.32,.32);
+        const localVy=vy+spin*lx+Math.cos(u*8.3-v*2.4+phase)*rand(.18,.72)+rand(-.38,.38);
+        this.points.push({x,y,px:x-localVx,py:y-localVy});
+      }
+    }
+    const add=(a,b,stiff)=>{
+      const A=this.points[a],B=this.points[b];
+      this.links.push({a,b,rest:Math.hypot(B.x-A.x,B.y-A.y),stiff});
+    };
+    const idx=(i,j)=>j*c+i;
+    for(let j=0;j<r;j++)for(let i=0;i<c;i++){
+      if(i<c-1)add(idx(i,j),idx(i+1,j),.83);
+      if(j<r-1)add(idx(i,j),idx(i,j+1),.82);
+      if(i<c-1&&j<r-1){add(idx(i,j),idx(i+1,j+1),.61);add(idx(i+1,j),idx(i,j+1),.61);}
+      if(i<c-2)add(idx(i,j),idx(i+2,j),.20);
+      if(j<r-2)add(idx(i,j),idx(i,j+2),.19);
+    }
+  }
+  solveLinks(){
+    for(const L of this.links){
+      const a=this.points[L.a],b=this.points[L.b];
+      let dx=b.x-a.x,dy=b.y-a.y;
+      const d=Math.hypot(dx,dy)||.0001;
+      const diff=(d-L.rest)/d*L.stiff*.5;
+      const ox=dx*diff,oy=dy*diff;
+      a.x+=ox;a.y+=oy;b.x-=ox;b.y-=oy;
+    }
+  }
+  update(dt,g){
+    if(this.sleeping)return;
+    this.age+=dt;
+    let moving=0;
+    const wind=Math.sin(clock*.36+this.id*1.7)*.13+Math.sin(clock*.14+this.id)*.055;
+    for(let j=0;j<this.rows;j++)for(let i=0;i<this.cols;i++){
+      const p=this.points[j*this.cols+i];
+      const vx=(p.x-p.px)*.9925,vy=(p.y-p.py)*.9925;
+      moving+=Math.abs(vx)+Math.abs(vy);
+      const flutter=Math.sin(clock*1.55+j*.48+i*.31+this.id)*(.045+j/this.rows*.035);
+      p.px=p.x;p.py=p.y;
+      p.x+=vx+wind*(.25+j/this.rows)+flutter;
+      p.y+=vy+.12+Math.sin(clock*1.35+i*.43+j*.24+this.id)*.018;
+    }
+    for(let k=0;k<5;k++)this.solveLinks();
+    let touched=false;
+    const {floorY,boxX,boxY,boxW,boxH,slotX}=g;
+    const radius=3.4;
+    for(const p of this.points){
+      if(p.x<16){p.x=16;p.px=p.x+(p.x-p.px)*-.12;}
+      if(p.x>W-16){p.x=W-16;p.px=p.x+(p.x-p.px)*-.12;}
+      if(p.y>floorY-radius){
+        p.y=floorY-radius;
+        p.py=p.y-(p.y-p.py)*.12;
+        p.px=p.x-(p.x-p.px)*.72;
+        touched=true;
+      }
+      // 각티슈 상단은 단단한 면으로 처리하고, 가운데 배출구만 비워둡니다.
+      if(p.x>boxX+3&&p.x<boxX+boxW-3&&p.y>boxY-2&&p.y<boxY+boxH-2){
+        const inSlot=Math.abs(p.x-slotX)<39 && p.y<boxY+19;
+        if(!inSlot){p.y=boxY-radius;p.py=p.y-(p.y-p.py)*.12;touched=true;}
+      }
+    }
+    const avg=moving/(this.points.length*2);
+    if(touched&&avg<.16)this.restFrames++;else this.restFrames=Math.max(0,this.restFrames-2);
+    if(this.restFrames>190){
+      this.sleeping=true;
+      for(const p of this.points){p.px=p.x;p.py=p.y;}
+    }
+  }
+  draw(){
+    const c=this.cols,r=this.rows,P=this.points;
+    ctx.save();
+    // 시트 전체에 얕은 그림자를 주어 바닥에서 살짝 뜬 얇은 종이 느낌을 냅니다.
+    ctx.shadowColor='rgba(77,88,97,.17)';ctx.shadowBlur=8;ctx.shadowOffsetX=1;ctx.shadowOffsetY=4;
+    ctx.beginPath();
+    for(let i=0;i<c;i++){const p=P[i];if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}
+    for(let j=1;j<r;j++){const p=P[j*c+c-1];ctx.lineTo(p.x,p.y);}
+    for(let i=c-2;i>=0;i--){const p=P[(r-1)*c+i];ctx.lineTo(p.x,p.y);}
+    for(let j=r-2;j>0;j--){const p=P[j*c];ctx.lineTo(p.x,p.y);}
+    ctx.closePath();
+    const minY=Math.min(...P.map(p=>p.y)),maxY=Math.max(...P.map(p=>p.y));
+    const grad=ctx.createLinearGradient(0,minY,0,maxY);
+    grad.addColorStop(0,`rgba(255,255,255,${this.alpha})`);
+    grad.addColorStop(.52,`rgba(247,249,250,${this.alpha*.96})`);
+    grad.addColorStop(1,`rgba(231,235,238,${this.alpha*.87})`);
+    ctx.fillStyle=grad;ctx.fill();
+    ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetX=0;ctx.shadowOffsetY=0;
+    // 아주 얇은 셀 경계와 넓은 주름 음영으로 천 같은 표면을 표현합니다.
+    for(let j=0;j<r-1;j++){
+      for(let i=0;i<c-1;i++){
+        const a=P[j*c+i],b=P[j*c+i+1],d=P[(j+1)*c+i],e=P[(j+1)*c+i+1];
+        const shade=(Math.sin(i*2.7+j*1.8+this.textureSeed)*.5+.5)*.045;
+        ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(e.x,e.y);ctx.lineTo(d.x,d.y);ctx.closePath();
+        ctx.fillStyle=`rgba(155,166,175,${shade})`;ctx.fill();
+      }
+    }
+    ctx.lineWidth=.48;ctx.strokeStyle='rgba(157,168,177,.16)';
+    for(let j=0;j<r;j+=3){ctx.beginPath();for(let i=0;i<c;i++){const p=P[j*c+i];if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}ctx.stroke();}
+    for(let i=0;i<c;i+=3){ctx.beginPath();for(let j=0;j<r;j++){const p=P[j*c+i];if(j===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}ctx.stroke();}
+    // 접힌 부분의 은은한 반사선
+    ctx.lineWidth=1.1;ctx.strokeStyle='rgba(255,255,255,.48)';
+    for(let i=1;i<c-1;i+=3){ctx.beginPath();for(let j=1;j<r-1;j++){const p=P[j*c+i];if(j===1)ctx.moveTo(p.x-1,p.y);else ctx.lineTo(p.x-1,p.y);}ctx.stroke();}
+    // 테두리
+    ctx.beginPath();
+    for(let i=0;i<c;i++){const p=P[i];if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}
+    for(let j=1;j<r;j++){const p=P[j*c+c-1];ctx.lineTo(p.x,p.y);}
+    for(let i=c-2;i>=0;i--){const p=P[(r-1)*c+i];ctx.lineTo(p.x,p.y);}
+    for(let j=r-2;j>0;j--){const p=P[j*c];ctx.lineTo(p.x,p.y);}
+    ctx.closePath();ctx.lineWidth=1;ctx.strokeStyle='rgba(164,174,182,.35)';ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawBackground(g){
+  const bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#f6f7f8');bg.addColorStop(1,'#eceff1');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  const halo=ctx.createRadialGradient(W*.5,H*.48,20,W*.5,H*.48,Math.max(W,H)*.62);
+  halo.addColorStop(0,'rgba(255,255,255,.82)');halo.addColorStop(1,'rgba(235,238,240,0)');
+  ctx.fillStyle=halo;ctx.fillRect(0,0,W,H);
+  // 바닥면의 아주 약한 경계
+  const floorGrad=ctx.createLinearGradient(0,g.floorY-8,0,H);
+  floorGrad.addColorStop(0,'rgba(220,224,227,.12)');floorGrad.addColorStop(1,'rgba(213,218,222,.28)');
+  ctx.fillStyle=floorGrad;ctx.fillRect(0,g.floorY,W,H-g.floorY);
+  ctx.strokeStyle='rgba(199,205,210,.58)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(0,g.floorY+.5);ctx.lineTo(W,g.floorY+.5);ctx.stroke();
+}
+
+function roundedRect(x,y,w,h,r){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+}
+
+function drawTissueBox(g){
+  const {boxX:x,boxY:y,boxW:w,boxH:h,depth:d,cx}=g;
+  // 그림자
+  ctx.save();ctx.shadowColor='rgba(66,76,84,.18)';ctx.shadowBlur=25;ctx.shadowOffsetY=14;
+  ctx.fillStyle='rgba(117,127,135,.13)';ctx.beginPath();ctx.ellipse(cx+9,g.floorY-1,w*.58,16,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  // 오른쪽 측면
+  const side=ctx.createLinearGradient(x+w,y-d,x+w+d,y+h);
+  side.addColorStop(0,'#dfe3e6');side.addColorStop(1,'#cbd1d6');
+  ctx.fillStyle=side;ctx.beginPath();ctx.moveTo(x+w,y+9);ctx.lineTo(x+w+d,y-d+9);ctx.lineTo(x+w+d,y+h-d+9);ctx.lineTo(x+w,y+h);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(167,175,181,.85)';ctx.lineWidth=1;ctx.stroke();
+  // 앞면
+  const front=ctx.createLinearGradient(x,y,x+w,y+h);
+  front.addColorStop(0,'#f8f9fa');front.addColorStop(.52,'#eceff1');front.addColorStop(1,'#e3e7ea');
+  ctx.fillStyle=front;ctx.beginPath();ctx.moveTo(x,y+9);ctx.lineTo(x+w,y+9);ctx.lineTo(x+w,y+h);ctx.lineTo(x,y+h);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(176,184,190,.9)';ctx.stroke();
+  // 상단면
+  const top=ctx.createLinearGradient(x,y-d,x+w,y+10);
+  top.addColorStop(0,'#ffffff');top.addColorStop(1,'#e9edef');
+  ctx.fillStyle=top;ctx.beginPath();ctx.moveTo(x,y+9);ctx.lineTo(x+w,y+9);ctx.lineTo(x+w+d,y-d+9);ctx.lineTo(x+d,y-d+9);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(178,186,192,.9)';ctx.stroke();
+  // 상단 배출구 — 검은 타원 홈과 종이 가장자리
+  const sx=g.slotX,sy=y+1;
+  ctx.save();ctx.shadowColor='rgba(67,76,83,.18)';ctx.shadowBlur=7;
+  ctx.fillStyle='#9da6ad';ctx.beginPath();ctx.ellipse(sx,sy,41,12,-.035,0,Math.PI*2);ctx.fill();ctx.restore();
+  ctx.fillStyle='#5b646c';ctx.beginPath();ctx.ellipse(sx,sy+1,34,7.2,-.035,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(sx,sy-2,39,10,-.035,Math.PI,Math.PI*2);ctx.stroke();
+  // 앞면의 절제된 인쇄 디자인
+  ctx.fillStyle='rgba(113,124,133,.76)';ctx.font='700 11px Arial,sans-serif';ctx.textAlign='center';ctx.fillText('SOFT TISSUE',x+w*.5,y+h*.58);
+  ctx.fillStyle='rgba(145,154,161,.72)';ctx.font='8px Arial,sans-serif';ctx.letterSpacing='2px';ctx.fillText('PURE & GENTLE',x+w*.5,y+h*.58+17);ctx.letterSpacing='0px';
+  ctx.strokeStyle='rgba(166,175,181,.5)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+w*.27,y+h*.58+27);ctx.lineTo(x+w*.73,y+h*.58+27);ctx.stroke();
+  // 모서리의 얇은 하이라이트
+  ctx.strokeStyle='rgba(255,255,255,.72)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x+1,y+11);ctx.lineTo(x+1,y+h-2);ctx.stroke();
+}
+
+function drawTissueTab(g){
+  const x=g.slotX,y=g.boxY-2;
+  ctx.save();
+  const grad=ctx.createLinearGradient(x-34,y-78,x+35,y+8);
+  grad.addColorStop(0,'#ffffff');grad.addColorStop(.48,'#f9fafb');grad.addColorStop(1,'#e6eaed');
+  ctx.shadowColor='rgba(80,91,99,.18)';ctx.shadowBlur=8;ctx.shadowOffsetY=3;
+  ctx.fillStyle=grad;
+  ctx.beginPath();
+  ctx.moveTo(x-29,y+4);
+  ctx.bezierCurveTo(x-43,y-15,x-30,y-43,x-18,y-57);
+  ctx.bezierCurveTo(x-8,y-69,x-2,y-37,x+5,y-49);
+  ctx.bezierCurveTo(x+17,y-68,x+34,y-47,x+30,y-23);
+  ctx.bezierCurveTo(x+28,y-8,x+36,y-2,x+32,y+5);
+  ctx.quadraticCurveTo(x,y+11,x-29,y+4);
+  ctx.closePath();ctx.fill();
+  ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  ctx.strokeStyle='rgba(171,181,188,.44)';ctx.lineWidth=1;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x-14,y-49);ctx.bezierCurveTo(x-2,y-31,x-8,y-17,x+1,y+1);ctx.strokeStyle='rgba(204,211,216,.72)';ctx.lineWidth=1.3;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x+15,y-49);ctx.bezierCurveTo(x+6,y-34,x+22,y-20,x+18,y-3);ctx.strokeStyle='rgba(255,255,255,.88)';ctx.lineWidth=2;ctx.stroke();
+  ctx.restore();
+}
+
+function drawDraggedTissue(g){
+  if(!drag)return;
+  const sx=g.slotX,sy=g.boxY+1,p=drag.current;
+  const dx=p.x-sx,dy=p.y-sy;
+  const width=72;
+  ctx.save();
+  ctx.shadowColor='rgba(80,91,99,.16)';ctx.shadowBlur=9;ctx.shadowOffsetY=3;
+  const grad=ctx.createLinearGradient(sx-width/2,Math.min(sy,p.y),sx+width/2,sy+8);
+  grad.addColorStop(0,'#ffffff');grad.addColorStop(.6,'#f8f9fa');grad.addColorStop(1,'#e7ebee');
+  ctx.fillStyle=grad;
+  ctx.beginPath();
+  ctx.moveTo(sx-34,sy+1);
+  ctx.bezierCurveTo(sx-48+dx*.18,sy+dy*.25,sx-48+dx*.45,p.y+18,p.x-width*.48,p.y+11);
+  ctx.quadraticCurveTo(p.x-10,p.y-7,p.x+3,p.y+2);
+  ctx.bezierCurveTo(p.x+width*.32,p.y+17,sx+45+dx*.35,sy+dy*.3,sx+34,sy+1);
+  ctx.quadraticCurveTo(sx,sy+15,sx-34,sy+1);ctx.closePath();ctx.fill();
+  ctx.shadowColor='transparent';ctx.shadowBlur=0;
+  ctx.strokeStyle='rgba(175,184,191,.42)';ctx.lineWidth=1;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(sx-13,sy-1);ctx.quadraticCurveTo(p.x-20,p.y+7,p.x+8,p.y+7);ctx.strokeStyle='rgba(255,255,255,.92)';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.restore();
+}
+
+function spawnSheet(){
+  const g=geometry();
+  const dx=drag.current.x-drag.start.x;
+  // Every sheet gets a gentle, mostly upward toss. The lift is deliberately
+  // independent of pointer speed so the paper feels light rather than launched.
+  const launchAngle=-Math.PI/2+rand(-.24,.24)+clamp(dx/220,-.45,.45)*.12;
+  const launchSpeed=rand(6.4,7.35);
+  const vx=Math.cos(launchAngle)*launchSpeed+rand(-.48,.48);
+  const vy=Math.sin(launchAngle)*launchSpeed-rand(.15,.48);
+  const spin=rand(-.065,.065)+(Math.random()<.5?-1:1)*rand(.006,.018);
+  const sheetW=Math.min(rand(145,174),W*.52);
+  const sheetH=Math.min(rand(196,228),H*.43);
+  const centerX=g.slotX+clamp(dx*.07,-13,13)+rand(-10,10);
+  const topY=clamp(drag.current.y-rand(10,25),54,g.boxY-sheetH*.68);
+  const sheet=new ClothSheet(nextSheetId++,centerX,topY,sheetW,sheetH,vx,vy,spin);
+  sheets.push(sheet);pullCount++;
+  pullCountEl.textContent=String(pullCount);
+}
+
+function particleCollisions(){
+  const cell=11,minDist=7.2,minD2=minDist*minDist;
+  const buckets=new Map();
+  for(const s of sheets){
+    for(let k=0;k<s.points.length;k++){
+      if(s.sleeping){
+        const row=Math.floor(k/s.cols),col=k%s.cols;
+        if(row%2||col%2)continue;
+      }
+      const p=s.points[k],cx=Math.floor(p.x/cell),cy=Math.floor(p.y/cell),key=cx+','+cy;
+      let a=buckets.get(key);if(!a){a=[];buckets.set(key,a);}a.push({p,s,k});
+    }
+  }
+  for(const s of sheets){
+    if(s.sleeping)continue;
+    for(let k=0;k<s.points.length;k++){
+      const p=s.points[k],cx=Math.floor(p.x/cell),cy=Math.floor(p.y/cell);
+      for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
+        const arr=buckets.get((cx+ox)+','+(cy+oy));if(!arr)continue;
+        for(const q of arr){
+          if(q.s===s || (q.s.sleeping===false && q.s.id<s.id))continue;
+          let dx=p.x-q.p.x,dy=p.y-q.p.y,d2=dx*dx+dy*dy;
+          if(d2<minD2&&d2>.0001){
+            const d=Math.sqrt(d2),over=(minDist-d)/d;
+            const correction=over*.48;
+            p.x+=dx*correction;p.y+=dy*correction;
+            if(!q.s.sleeping){q.p.x-=dx*correction;q.p.y-=dy*correction;}
+          }
+        }
+      }
+    }
+  }
+}
+
+function update(dt){
+  clock+=dt;
+  const g=geometry();
+  for(const s of sheets)s.update(dt,g);
+  particleCollisions();
+  if(clock-lastAirCountUpdate>.18){
+    const moving=sheets.filter(s=>!s.sleeping).length;
+    airCountEl.textContent=String(moving);
+    lastAirCountUpdate=clock;
+  }
+}
+
+function draw(){
+  const g=geometry();
+  drawBackground(g);
+  drawTissueBox(g);
+  // 떨어진 종이는 각각 독립된 천 메시로 유지됩니다.
+  for(const s of sheets)s.draw();
+  if(drag)drawDraggedTissue(g);else drawTissueTab(g);
+}
+
+function frame(now){
+  requestAnimationFrame(frame);
+  if(!lastTime)lastTime=now;
+  const dt=Math.min((now-lastTime)/1000,.033);lastTime=now;
+  const steps=Math.max(1,Math.ceil(dt/(1/60)));
+  for(let i=0;i<steps;i++)update(Math.min(dt/steps,1/60));
+  draw();
+}
+requestAnimationFrame(frame);
+
+canvas.addEventListener('pointerdown',e=>{
+  const rect=canvas.getBoundingClientRect();
+  const x=e.clientX-rect.left,y=e.clientY-rect.top,g=geometry();
+  const inTab=Math.abs(x-g.slotX)<58&&y>g.boxY-100&&y<g.boxY+17;
+  if(!inTab)return;
+  drag={
+    start:{x,y},current:{x,y},pointerId:e.pointerId
+  };
+  canvas.setPointerCapture(e.pointerId);
+  canvas.style.cursor='grabbing';
+  e.preventDefault();
+});
+function pullThreshold(){
+  const g=geometry();
+  // Roughly one tissue-sheet length; slightly shorter on compact screens.
+  return clamp(Math.min(202,g.boxH*1.18),148,202);
+}
+canvas.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const rect=canvas.getBoundingClientRect();
+  const x=e.clientX-rect.left,y=e.clientY-rect.top;
+  drag.current.x=x;drag.current.y=y;
+  // Measure the complete pull displacement, not only upward movement.
+  // Horizontal and diagonal pulls therefore detach at the same sheet-length threshold.
+  const pulled=Math.hypot(x-drag.start.x,y-drag.start.y);
+  e.preventDefault();
+  if(pulled>=pullThreshold()){
+    const pointerId=drag.pointerId;
+    spawnSheet();
+    drag=null;canvas.style.cursor='default';
+    try{if(canvas.hasPointerCapture(pointerId))canvas.releasePointerCapture(pointerId);}catch(_e){}
+  }
+});
+function endDrag(){
+  if(!drag)return;
+  // A short tug is not enough to separate a sheet; it gently returns to the dispenser.
+  drag=null;canvas.style.cursor='default';
+}
+canvas.addEventListener('pointerup',endDrag);
+canvas.addEventListener('pointercancel',endDrag);
+resetBtn.addEventListener('click',()=>{
+  sheets=[];pullCount=0;nextSheetId=1;pullCountEl.textContent='0';airCountEl.textContent='0';
+});
+
+// 탭으로도 휴지를 뽑을 수 있도록 스페이스 키 지원
+window.addEventListener('keydown',e=>{
+  if(e.code==='Space'&&!drag){
+    e.preventDefault();const g=geometry();
+    drag={start:{x:g.slotX,y:g.boxY-28},current:{x:g.slotX+rand(-13,13),y:g.boxY-28-pullThreshold()-8},velocityX:0,velocityY:0};
+    spawnSheet();drag=null;
+  }
+});
+})();
+</script>
+</body>
+</html>
