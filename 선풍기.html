@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>스마트 냉난방 컨트롤</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: white;
+    font-family: Arial, sans-serif;
+    color: #333;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.container {
+    width: 100%;
+    max-width: 550px;
+    padding: 25px;
+    text-align: center;
+}
+
+/* 상단 모드 전환 버튼 */
+.mode-switch {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 65px;
+}
+
+.mode-btn {
+    width: 145px;
+    padding: 15px;
+    border: 2px solid #e5e7eb;
+    border-radius: 14px;
+    background: #f8f9fa;
+    color: #666;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: .25s;
+}
+
+.mode-btn:hover {
+    background: #f0f3f7;
+}
+
+.mode-btn.active.fan-mode {
+    background: #e5f3ff;
+    color: #258bd0;
+    border-color: #258bd0;
+    box-shadow: 0 4px 15px #258bd033;
+}
+
+.mode-btn.active.heat-mode {
+    background: #fff0e5;
+    color: #ef8738;
+    border-color: #ef8738;
+    box-shadow: 0 4px 15px #ef873833;
+}
+
+/* 기기 화면 */
+.device-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    animation: fadeIn .35s ease;
+}
+
+.device-screen.active {
+    display: flex;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.device-name {
+    font-size: 28px;
+    font-weight: bold;
+    margin: 25px 0 12px;
+}
+
+/* 선풍기 */
+.fan {
+    width: 220px;
+    height: 220px;
+    border: 9px solid #d9dfe5;
+    border-radius: 50%;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #f8fafc;
+    box-shadow: inset 0 0 15px #dce3eb;
+}
+
+.fan::before,
+.fan::after {
+    content: "";
+    position: absolute;
+    background: #d9dfe5;
+    z-index: 3;
+}
+
+.fan::before {
+    width: 100%;
+    height: 2px;
+}
+
+.fan::after {
+    width: 2px;
+    height: 100%;
+}
+
+.fan-blades {
+    width: 165px;
+    height: 165px;
+    position: relative;
+    animation: spin 1s linear infinite;
+    animation-play-state: paused;
+    z-index: 2;
+}
+
+.fan-blades.active {
+    animation-play-state: running;
+}
+
+.blade {
+    position: absolute;
+    width: 55px;
+    height: 80px;
+    background: linear-gradient(145deg, #7bc5ed, #328ac7);
+    border-radius: 80% 15% 70% 20%;
+    left: 55px;
+    top: 2px;
+    transform-origin: 50% 80px;
+    box-shadow: 2px 3px 7px #0002;
+}
+
+.blade:nth-child(2) {
+    transform: rotate(120deg);
+}
+
+.blade:nth-child(3) {
+    transform: rotate(240deg);
+}
+
+.fan-center {
+    position: absolute;
+    width: 34px;
+    height: 34px;
+    background: #e7edf2;
+    border: 5px solid #7b9aad;
+    border-radius: 50%;
+    z-index: 5;
+}
+
+.fan-neck {
+    width: 22px;
+    height: 85px;
+    background: linear-gradient(90deg, #cfd6dd, #f4f6f8);
+}
+
+.fan-base {
+    width: 135px;
+    height: 18px;
+    border-radius: 50%;
+    background: #cbd3da;
+    box-shadow: 0 5px 5px #0002;
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* 난로 */
+.heater {
+    width: 210px;
+    height: 230px;
+    border-radius: 22px;
+    background: linear-gradient(145deg, #e9edf0, #cfd5da);
+    border: 5px solid #d1d6dc;
+    box-shadow: 0 8px 15px #0002;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: .3s;
+}
+
+.heater-top {
+    width: 75px;
+    height: 12px;
+    border-radius: 10px;
+    background: #b7c0c7;
+    margin-bottom: 12px;
+}
+
+.heater-grille {
+    width: 100%;
+    height: 135px;
+    border-radius: 12px;
+    background: #30343a;
+    display: flex;
+    justify-content: space-evenly;
+    align-items: center;
+    padding: 10px;
+    gap: 7px;
+    overflow: hidden;
+}
+
+.heater-bar {
+    width: 11px;
+    height: 90%;
+    border-radius: 10px;
+    background: #565b61;
+    transition: .3s;
+}
+
+.heater.active .heater-bar {
+    background: var(--heat-color, #ff9c37);
+    box-shadow:
+        0 0 8px var(--heat-color),
+        0 0 18px var(--heat-color);
+}
+
+.heater-bottom {
+    width: 130px;
+    height: 8px;
+    background: #abb3bb;
+    border-radius: 10px;
+    margin-top: 12px;
+}
+
+.heater.active {
+    box-shadow: 0 0 25px var(--heat-glow, #ffad5044);
+}
+
+/* 전원 버튼 */
+.power-btn {
+    width: 150px;
+    padding: 14px;
+    margin: 25px 0;
+    border: none;
+    border-radius: 30px;
+    background: #e5e7eb;
+    color: #555;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: .25s;
+}
+
+.power-btn:hover {
+    transform: scale(1.04);
+}
+
+.power-btn.active {
+    background: #328fce;
+    color: white;
+    box-shadow: 0 4px 12px #328fce55;
+}
+
+.heater-power.active {
+    background: #f28c38;
+    box-shadow: 0 4px 12px #f28c3855;
+}
+
+/* 세기 조절 */
+.control {
+    width: 100%;
+    max-width: 330px;
+    padding: 20px;
+    border-radius: 16px;
+    background: #f7f8fa;
+}
+
+.control-title {
+    font-size: 15px;
+    color: #777;
+    margin-bottom: 15px;
+}
+
+input[type="range"] {
+    width: 90%;
+    cursor: pointer;
+    accent-color: #328fce;
+}
+
+.heater-control input {
+    accent-color: #f28c38;
+}
+
+.level {
+    font-size: 22px;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+.status {
+    font-size: 13px;
+    color: #999;
+    margin-top: 14px;
+}
+
+/* 모바일 */
+@media(max-width: 450px) {
+    .container {
+        padding: 20px 15px;
+    }
+
+    .mode-switch {
+        margin-bottom: 50px;
+    }
+
+    .mode-btn {
+        width: 130px;
+    }
+
+    .fan {
+        width: 200px;
+        height: 200px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- 상단 모드 전환 -->
+    <div class="mode-switch">
+
+        <button
+            class="mode-btn fan-mode active"
+            id="fanTab"
+            onclick="changeMode('fan')">
+            🌀 선풍기
+        </button>
+
+        <button
+            class="mode-btn heat-mode"
+            id="heaterTab"
+            onclick="changeMode('heater')">
+            🔥 난로
+        </button>
+
+    </div>
+
+
+    <!-- 선풍기 화면 -->
+    <div class="device-screen active" id="fanScreen">
+
+        <div class="fan">
+            <div class="fan-blades" id="fanBlades">
+                <div class="blade"></div>
+                <div class="blade"></div>
+                <div class="blade"></div>
+            </div>
+            <div class="fan-center"></div>
+        </div>
+
+        <div class="fan-neck"></div>
+        <div class="fan-base"></div>
+
+        <div class="device-name">🌀 선풍기</div>
+
+        <button
+            class="power-btn"
+            id="fanPower"
+            onclick="toggleFan()">
+            OFF
+        </button>
+
+        <div class="control">
+
+            <div class="control-title">바람 세기 조절</div>
+
+            <input
+                type="range"
+                id="fanLevel"
+                min="1"
+                max="5"
+                value="3"
+                oninput="changeFanSpeed()">
+
+            <div class="level">
+                <span id="fanLevelText">3</span> 단계
+            </div>
+
+            <div class="status" id="fanStatus">
+                선풍기가 꺼져 있습니다.
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- 난로 화면 -->
+    <div class="device-screen" id="heaterScreen">
+
+        <div class="heater" id="heater">
+
+            <div class="heater-top"></div>
+
+            <div class="heater-grille">
+                <div class="heater-bar"></div>
+                <div class="heater-bar"></div>
+                <div class="heater-bar"></div>
+                <div class="heater-bar"></div>
+                <div class="heater-bar"></div>
+                <div class="heater-bar"></div>
+                <div class="heater-bar"></div>
+            </div>
+
+            <div class="heater-bottom"></div>
+
+        </div>
+
+        <div class="device-name">🔥 난로</div>
+
+        <button
+            class="power-btn heater-power"
+            id="heaterPower"
+            onclick="toggleHeater()">
+            OFF
+        </button>
+
+        <div class="control heater-control">
+
+            <div class="control-title">난방 세기 조절</div>
+
+            <input
+                type="range"
+                id="heaterLevel"
+                min="1"
+                max="5"
+                value="3"
+                oninput="changeHeaterLevel()">
+
+            <div class="level">
+                <span id="heaterLevelText">3</span> 단계
+            </div>
+
+            <div class="status" id="heaterStatus">
+                난로가 꺼져 있습니다.
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+// 각 기기의 상태는 독립적으로 유지
+let fanOn = false;
+let heaterOn = false;
+
+
+// 모드 전환
+function changeMode(mode) {
+
+    const fanScreen = document.getElementById("fanScreen");
+    const heaterScreen = document.getElementById("heaterScreen");
+
+    const fanTab = document.getElementById("fanTab");
+    const heaterTab = document.getElementById("heaterTab");
+
+    if (mode === "fan") {
+
+        fanScreen.classList.add("active");
+        heaterScreen.classList.remove("active");
+
+        fanTab.classList.add("active");
+        heaterTab.classList.remove("active");
+
+    } else {
+
+        heaterScreen.classList.add("active");
+        fanScreen.classList.remove("active");
+
+        heaterTab.classList.add("active");
+        fanTab.classList.remove("active");
+
+    }
+}
+
+
+// 선풍기 전원
+function toggleFan() {
+
+    fanOn = !fanOn;
+
+    const button = document.getElementById("fanPower");
+    const blades = document.getElementById("fanBlades");
+    const status = document.getElementById("fanStatus");
+
+    if (fanOn) {
+
+        button.textContent = "ON";
+        button.classList.add("active");
+
+        blades.classList.add("active");
+
+        changeFanSpeed();
+
+    } else {
+
+        button.textContent = "OFF";
+        button.classList.remove("active");
+
+        blades.classList.remove("active");
+
+        status.textContent = "선풍기가 꺼져 있습니다.";
+
+    }
+
+}
+
+
+// 선풍기 속도
+function changeFanSpeed() {
+
+    const level = Number(document.getElementById("fanLevel").value);
+
+    document.getElementById("fanLevelText").textContent = level;
+
+    const speed = 1.6 - (level - 1) * 0.29;
+
+    document.getElementById("fanBlades").style.animationDuration =
+        speed + "s";
+
+    if (fanOn) {
+
+        document.getElementById("fanStatus").textContent =
+            "🌬️ 바람 세기 " + level + "단계로 작동 중입니다.";
+
+    } else {
+
+        document.getElementById("fanStatus").textContent =
+            "선풍기가 꺼져 있습니다.";
+
+    }
+
+}
+
+
+// 난로 전원
+function toggleHeater() {
+
+    heaterOn = !heaterOn;
+
+    const button = document.getElementById("heaterPower");
+    const heater = document.getElementById("heater");
+    const status = document.getElementById("heaterStatus");
+
+    if (heaterOn) {
+
+        button.textContent = "ON";
+        button.classList.add("active");
+
+        heater.classList.add("active");
+
+        changeHeaterLevel();
+
+    } else {
+
+        button.textContent = "OFF";
+        button.classList.remove("active");
+
+        heater.classList.remove("active");
+
+        status.textContent = "난로가 꺼져 있습니다.";
+
+    }
+
+}
+
+
+// 난로 세기 조절
+function changeHeaterLevel() {
+
+    const level = Number(document.getElementById("heaterLevel").value);
+
+    document.getElementById("heaterLevelText").textContent = level;
+
+    const colors = [
+        "#ffb66a",
+        "#ff9845",
+        "#ff762d",
+        "#ff5422",
+        "#ff321b"
+    ];
+
+    const glows = [
+        "#ffb66a33",
+        "#ff984555",
+        "#ff762d77",
+        "#ff542299",
+        "#ff321bbb"
+    ];
+
+    const heater = document.getElementById("heater");
+
+    heater.style.setProperty("--heat-color", colors[level - 1]);
+    heater.style.setProperty("--heat-glow", glows[level - 1]);
+
+    if (heaterOn) {
+
+        document.getElementById("heaterStatus").textContent =
+            "🔥 난방 세기 " + level + "단계로 작동 중입니다.";
+
+    } else {
+
+        document.getElementById("heaterStatus").textContent =
+            "난로가 꺼져 있습니다.";
+
+    }
+
+}
+
+
+// 초기 설정
+changeFanSpeed();
+changeHeaterLevel();
+
+</script>
+
+</body>
+</html>
