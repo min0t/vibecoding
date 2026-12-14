@@ -1,0 +1,2990 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>불멍 🔥 Fireplace</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    overflow: hidden;
+    background: #080b12;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* 제목 */
+.title {
+    position: fixed;
+    top: 30px;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    pointer-events: none;
+    text-shadow: 0 0 20px #ff8a32;
+}
+
+.title h1 {
+    font-size: clamp(30px, 6vw, 52px);
+    margin: 0;
+    letter-spacing: 5px;
+}
+
+.title p {
+    color: #c5b9a8;
+    font-size: 13px;
+    letter-spacing: 3px;
+}
+
+/* 조작바 */
+.controls {
+    position: fixed;
+    left: 50%;
+    top: auto;
+    bottom: 35px;
+    transform: translateX(-50%);
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    background: #17191de8;
+    backdrop-filter: blur(12px);
+    border: 1px solid #ffffff25;
+    padding: 12px 18px 17px;
+    border-radius: 20px;
+    width: min(96%, 900px);
+    max-height: min(78vh, 560px);
+    overflow-y: auto;
+    align-content: center;
+
+    box-shadow: 0 5px 30px #0008;
+    z-index: 10;
+
+    transition: opacity .25s;
+}
+
+/* 이동 손잡이 */
+.drag-handle {
+    width: 100%;
+    text-align: center;
+    color: #d3b59e;
+    font-size: 13px;
+    font-weight: bold;
+    padding: 3px 0 12px;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    border-bottom: 1px solid #ffffff18;
+    margin-bottom: 3px;
+}
+
+.drag-handle:active {
+    cursor: grabbing;
+}
+
+/* 숨기기 버튼 */
+.hide-btn {
+    position: absolute;
+    top: 7px;
+    right: 9px;
+    border: none;
+    background: transparent;
+    color: #aaa;
+    font-size: 18px;
+    padding: 4px 9px;
+    cursor: pointer;
+}
+
+.hide-btn:hover {
+    color: white;
+    background: #ffffff20;
+    transform: none;
+}
+
+/* 다시 열기 버튼 */
+.show-btn {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+
+    padding: 14px 20px;
+    border: 1px solid #ffad65;
+    border-radius: 14px;
+
+    background: #8d421eeb;
+    color: white;
+    font-size: 14px;
+    font-weight: bold;
+
+    cursor: pointer;
+    z-index: 20;
+    box-shadow: 0 5px 20px #0008;
+}
+
+.show-btn:hover {
+    background: #b85c2c;
+    transform: translateY(-3px);
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* 조작 요소 */
+.control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    align-items: center;
+    min-width: 120px;
+}
+
+.control-group label {
+    font-size: 12px;
+    color: #c8b9a8;
+}
+
+input[type="range"] {
+    width: 120px;
+    accent-color: #ff8c38;
+    cursor: pointer;
+}
+
+.volume-group {
+    min-width: 142px;
+    padding: 7px 10px;
+    border: 1px solid #ffffff16;
+    border-radius: 11px;
+    background: #ffffff08;
+}
+
+.volume-group label {
+    white-space: nowrap;
+}
+
+.volume-group label span {
+    color: #ffd09e;
+    font-variant-numeric: tabular-nums;
+    margin-left: 3px;
+}
+
+.volume-group input[type="range"] {
+    width: 112px;
+}
+
+.scene-group {
+    min-width: 150px;
+}
+
+.scene-group select {
+    min-width: 155px;
+}
+
+.scene-readout {
+    color: #dfc6aa;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.time-group {
+    min-width: 245px;
+}
+
+.time-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.time-actions button {
+    padding: 8px 11px;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.time-readout,
+.weather-readout {
+    color: #dfc6aa;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.time-group input[type="range"] {
+    width: 205px;
+}
+
+.control-group select {
+    min-width: 135px;
+    padding: 9px 12px;
+    border: 1px solid #ffffff35;
+    border-radius: 10px;
+    background: #292a2d;
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.control-group select:focus-visible,
+button:focus-visible,
+input:focus-visible {
+    outline: 2px solid #ffbd7d;
+    outline-offset: 3px;
+}
+
+.time-group input:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+button {
+    border: 1px solid #ffffff25;
+    background: #292a2dc9;
+    color: white;
+    border-radius: 12px;
+    padding: 12px 17px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: .2s;
+}
+
+button:hover {
+    background: #59402e;
+    border-color: #ff9b48;
+    transform: translateY(-2px);
+}
+
+button.active {
+    background: #a94c20;
+    border-color: #ffad65;
+}
+
+/* 하단 문구 */
+.footer {
+    position: fixed;
+    bottom: 12px;
+    width: 100%;
+    text-align: center;
+    font-size: 11px;
+    color: #9c938b;
+    letter-spacing: 2px;
+    pointer-events: none;
+}
+
+/* 배경 전환용 이전 장면 캔버스 */
+#transitionCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    pointer-events: none;
+    display: none;
+}
+
+#transitionCanvas.fade-out {
+    display: block;
+    animation: sceneFadeOut 1.15s ease-in-out forwards;
+}
+
+#transitionCanvas.cinematic-out {
+    display: block;
+    animation: sceneCinematicOut 1.45s cubic-bezier(.72, 0, .25, 1) forwards;
+}
+
+@keyframes sceneFadeOut {
+    from { opacity: 1; filter: blur(0); }
+    to { opacity: 0; filter: blur(3px); }
+}
+
+@keyframes sceneCinematicOut {
+    0% { opacity: 1; clip-path: inset(0 0 0 0); filter: blur(0); transform: scale(1); }
+    65% { opacity: 1; filter: blur(2px); }
+    100% { opacity: 0; clip-path: inset(0 0 0 100%); filter: blur(8px); transform: scale(1.025); }
+}
+
+.title, .footer { z-index: 4; }
+
+/* 조작바와 분리된 임시 개발자 패널 */
+.dev-panel {
+    position: fixed;
+    top: 105px;
+    left: 18px;
+    width: 272px;
+    max-width: calc(100vw - 24px);
+    background: rgba(20, 23, 32, .94);
+    border: 1px solid rgba(255, 190, 125, .35);
+    border-radius: 16px;
+    box-shadow: 0 12px 35px #0009;
+    backdrop-filter: blur(14px);
+    z-index: 30;
+    overflow: hidden;
+}
+
+.dev-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 12px;
+    background: rgba(255, 255, 255, .06);
+    color: #ffd4a8;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+}
+
+.dev-header:active { cursor: grabbing; }
+.dev-header small {
+    margin-left: 5px;
+    padding: 2px 5px;
+    border-radius: 5px;
+    background: #754421;
+    color: #ffe0bf;
+    font-size: 9px;
+    letter-spacing: .7px;
+}
+
+.dev-close {
+    padding: 0 5px;
+    border: 0;
+    background: transparent;
+    color: #cfc8c1;
+    font-size: 21px;
+    line-height: 1;
+}
+.dev-close:hover { background: transparent; color: white; transform: none; }
+
+.dev-content {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.dev-caption {
+    color: #b8b9c4;
+    font-size: 11px;
+    font-weight: 700;
+    margin-top: 2px;
+}
+
+.transition-options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+.transition-choice {
+    padding: 9px 5px;
+    border-radius: 9px;
+    font-size: 11px;
+}
+
+.transition-choice.active {
+    background: #9b572c;
+    border-color: #ffc187;
+    color: #fff5e9;
+}
+
+.dev-content select {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid #ffffff35;
+    border-radius: 9px;
+    background: #292d39;
+    color: #fff;
+    font: inherit;
+    font-size: 12px;
+}
+
+.dev-apply, .dev-next {
+    width: 100%;
+    padding: 9px 10px;
+    font-size: 11px;
+}
+
+.dev-apply { background: #83502f; border-color: #b77a4f; }
+.dev-next { background: #303746; }
+
+.dev-status {
+    color: #c6b8a7;
+    font-size: 10px;
+    line-height: 1.4;
+}
+
+.dev-show {
+    position: fixed;
+    left: 18px;
+    bottom: 18px;
+    z-index: 31;
+    background: #6f482d;
+    border-color: #c18c5f;
+    box-shadow: 0 5px 20px #0008;
+}
+
+/* 모바일 */
+@media(max-width: 500px) {
+    .title {
+        top: 20px;
+    }
+
+    .controls {
+        width: 94%;
+        max-height: 76vh;
+        gap: 10px;
+        padding: 12px;
+    }
+
+    .control-group {
+        min-width: 105px;
+    }
+
+    .volume-group {
+        min-width: 125px;
+    }
+
+    .volume-group input[type="range"] {
+        width: 100px;
+    }
+
+    input[type="range"] {
+        width: 100px;
+    }
+
+    .time-group {
+        min-width: min(100%, 245px);
+    }
+
+    .scene-group {
+        min-width: min(100%, 155px);
+    }
+
+    .dev-panel {
+        top: 86px;
+        left: 10px;
+        width: 255px;
+    }
+
+    .dev-show {
+        left: 10px;
+        bottom: 10px;
+    }
+
+    .time-group input[type="range"] {
+        width: min(205px, 68vw);
+    }
+
+    .show-btn {
+        right: 12px;
+        bottom: 12px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="fire"></canvas>
+<canvas id="transitionCanvas" aria-hidden="true"></canvas>
+
+<div class="title">
+    <h1>🔥 불멍</h1>
+    <p>JUST RELAX & ENJOY THE FIRE</p>
+</div>
+
+<!-- 조작바 -->
+<div class="controls" id="controls">
+
+    <div class="drag-handle" id="dragHandle">
+        ⠿ 조작바 이동
+    </div>
+
+    <button class="hide-btn" onclick="hideControls()">
+        ✕
+    </button>
+
+    <div class="control-group">
+        <label>🔥 불꽃 세기</label>
+        <input
+            id="intensity"
+            type="range"
+            min="1"
+            max="5"
+            value="3"
+        >
+    </div>
+
+    <div class="control-group scene-group">
+        <label>🏕️ 배경 선택</label>
+        <select id="backgroundSelect" onchange="changeBackgroundFromControl()">
+            <option value="forest">🌲 깊은 숲속</option>
+            <option value="lake">🌊 호숫가</option>
+            <option value="mountain">⛰️ 산 정상</option>
+            <option value="beach">🏖️ 바닷가</option>
+            <option value="winter">❄️ 겨울 숲</option>
+            <option value="autumn">🍁 가을 단풍 숲</option>
+            <option value="fantasy">✨ 판타지 숲</option>
+            <option value="cabin">🏡 숲속 오두막</option>
+            <option value="desert">🏜️ 사막의 밤</option>
+            <option value="alien">🪐 외계 행성</option>
+        </select>
+        <span class="scene-readout" id="sceneReadout">숲속 풀벌레 소리</span>
+    </div>
+
+    <div class="control-group time-group">
+        <label>🌗 밤하늘 시간 변화</label>
+        <div class="time-actions">
+            <button id="timeCycleBtn" onclick="toggleTimeCycle()">
+                ▶ 자동 변화
+            </button>
+            <span class="time-readout" id="timeLabel">21:00 · 밤</span>
+        </div>
+        <input
+            id="timeSlider"
+            type="range"
+            min="0"
+            max="23.99"
+            step="0.01"
+            value="21"
+            oninput="setManualTime()"
+            aria-label="시간 직접 조절"
+        >
+    </div>
+
+    <div class="control-group weather-group">
+        <label>🌦 날씨 조절</label>
+        <select id="weatherSelect" onchange="changeWeather()">
+            <option value="clear">☀️ 맑음</option>
+            <option value="rain">🌧️ 비</option>
+            <option value="snow">❄️ 눈</option>
+        </select>
+        <span class="weather-readout" id="weatherLabel">맑고 고요한 하늘</span>
+    </div>
+
+    <button id="soundBtn" onclick="toggleSound()">
+        🔇 소리 켜기
+    </button>
+
+    <div class="control-group volume-group">
+        <label for="fireVolume">🔥 불 소리 음량 <span id="fireVolumeText">25%</span></label>
+        <input id="fireVolume" type="range" min="0" max="100" value="25" step="1" oninput="changeFireVolume()">
+    </div>
+
+    <div class="control-group volume-group">
+        <label for="environmentVolume">🌿 환경음 음량 <span id="environmentVolumeText">100%</span></label>
+        <input id="environmentVolume" type="range" min="0" max="100" value="100" step="1" oninput="changeEnvironmentVolume()">
+    </div>
+
+    <button id="pauseBtn" onclick="togglePause()">
+        ⏸ 멈춤
+    </button>
+
+    <button onclick="toggleFullscreen()">
+        ⛶ 전체 화면
+    </button>
+
+</div>
+
+<!-- 조작바 다시 열기 -->
+<button
+    class="show-btn hidden"
+    id="showBtn"
+    onclick="showControls()">
+    🎛 조작바
+</button>
+
+<!-- 조작바와 독립된 임시 개발자 도구 -->
+<div class="dev-panel" id="devPanel">
+    <div class="dev-header" id="devDragHandle">
+        <span>🛠️ 개발자 도구 <small>TEST</small></span>
+        <button class="dev-close" type="button" onclick="hideDevPanel()" aria-label="개발자 도구 닫기">×</button>
+    </div>
+    <div class="dev-content">
+        <div class="dev-caption">배경 전환 방식</div>
+        <div class="transition-options">
+            <button type="button" class="transition-choice" data-transition="fade" onclick="setTransitionMode('fade')">페이드</button>
+            <button type="button" class="transition-choice active" data-transition="cinematic" onclick="setTransitionMode('cinematic')">시네마틱</button>
+            <button type="button" class="transition-choice" data-transition="instant" onclick="setTransitionMode('instant')">즉시</button>
+        </div>
+        <div class="dev-caption">테스트할 배경</div>
+        <select id="devBackgroundSelect">
+            <option value="forest">🌲 깊은 숲속</option>
+            <option value="lake">🌊 호숫가</option>
+            <option value="mountain">⛰️ 산 정상</option>
+            <option value="beach">🏖️ 바닷가</option>
+            <option value="winter">❄️ 겨울 숲</option>
+            <option value="autumn">🍁 가을 단풍 숲</option>
+            <option value="fantasy">✨ 판타지 숲</option>
+            <option value="cabin">🏡 숲속 오두막</option>
+            <option value="desert">🏜️ 사막의 밤</option>
+            <option value="alien">🪐 외계 행성</option>
+        </select>
+        <button class="dev-apply" type="button" onclick="applyDevBackground()">선택한 배경 적용</button>
+        <button class="dev-next" type="button" onclick="testNextBackground()">다음 배경으로 테스트 →</button>
+        <div class="dev-status" id="devStatus">현재: 페이드 전환 · 깊은 숲속</div>
+    </div>
+</div>
+<button class="dev-show hidden" id="devShowBtn" onclick="showDevPanel()">🛠️ 개발자 도구</button>
+
+<div class="footer">
+    TAKE A BREATH · SLOW DOWN · RELAX
+</div>
+
+<script>
+
+// ===================================
+// 불멍 애니메이션
+// ===================================
+
+const canvas = document.getElementById("fire");
+const ctx = canvas.getContext("2d");
+
+let W, H, dpr;
+let intensity = 3;
+let paused = false;
+let time = 0;
+let worldHour = 21;
+let autoTimeFlow = false;
+let weatherMode = "clear";
+let currentDaylight = 0;
+let lastDisplayedMinute = -1;
+let frameDeltaSeconds = 1 / 60;
+let snowAccumulatedSeconds = 0;
+let currentBackground = "forest";
+let transitionMode = "cinematic";
+let devDragging = false;
+let devDragOffsetX = 0;
+let devDragOffsetY = 0;
+
+let embers = [];
+let smoke = [];
+
+const random = (min, max) =>
+    Math.random() * (max - min) + min;
+
+// 비는 대부분 수직으로 곧게 내리고, 일부만 바람에 밀려 좌우로 살짝 기울어집니다.
+// 각 방울의 slope는 생성 시 정해져 낙하하는 동안 일정하게 유지됩니다.
+function createRainDrop(startY = Math.random()) {
+    const variation = Math.random();
+    let slope = 0;
+
+    if (variation < 0.17) {
+        slope = random(-0.20, -0.07); // 바람에 왼쪽으로 살짝 기울어진 빗방울
+    } else if (variation < 0.34) {
+        slope = random(0.07, 0.20);  // 바람에 오른쪽으로 살짝 기울어진 빗방울
+    }
+    // 나머지 66%는 수직으로 떨어집니다.
+
+    return {
+        x: random(-0.05, 1.05),
+        y: startY,
+        speed: random(5.5, 8.5),
+        length: random(13, 22),
+        slope
+    };
+}
+
+const rainDrops = Array.from({ length: 165 }, () => createRainDrop(Math.random()));
+
+// 일반 눈은 기본 밀도로 유지하고, 겨울 숲에는 훨씬 많은 눈송이를 별도로 사용합니다.
+const snowflakes = Array.from({ length: 110 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    size: random(0.8, 2.8),
+    speed: random(0.32, 0.95),
+    drift: random(0.25, 0.85),
+    phase: random(0, Math.PI * 2)
+}));
+
+// 겨울 숲 전용 폭설: 많은 눈송이가 화면 전체에 고르게 분포하고,
+// 각 눈송이는 꼬리 없이 둥근 눈 알갱이 형태로 빠르게 떨어집니다.
+// 화면 오른쪽 경계를 넘으면 왼쪽으로 자연스럽게 이어져 왼쪽 아래도 비지 않습니다.
+const winterSnowflakes = Array.from({ length: 950 }, () => ({
+    x: random(-0.03, 1.03),
+    y: Math.random(),
+    size: random(0.85, 3.7),
+    speed: random(0.85, 1.75),
+    drift: random(0.10, 0.42),
+    phase: random(0, Math.PI * 2)
+}));
+
+// 겨울 숲 전경 눈: 모닥불과 장작보다 앞쪽을 지나가는 가까운 눈송이 층입니다.
+// 화면 전체에 분포하되, 중앙 모닥불 주변을 더 자주 통과하도록 배치합니다.
+const winterForegroundSnow = Array.from({ length: 175 }, () => ({
+    x: Math.random() < 0.62 ? random(0.27, 0.73) : random(-0.03, 1.03),
+    y: Math.random(),
+    size: random(1.15, 3.15),
+    speed: random(0.85, 1.55),
+    drift: random(0.10, 0.28),
+    alpha: random(0.56, 0.88)
+}));
+
+function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+window.addEventListener("resize", resize);
+resize();
+
+// 별: 작은 별부터 은은한 빛무리를 가진 큰 별까지 여러 층으로 배치
+const stars = Array.from({ length: 180 }, () => {
+    const depth = Math.random();
+    const radius = depth < 0.72
+        ? random(0.4, 0.85)
+        : depth < 0.94
+            ? random(0.85, 1.35)
+            : random(1.35, 1.9);
+    const warm = Math.random() < 0.16;
+
+    return {
+        x: random(0.015, 0.985),
+        y: random(0.025, 0.61),
+        radius,
+        baseAlpha: radius > 1.35 ? random(0.66, 0.82) : random(0.38, 0.66),
+        phase: random(0, Math.PI * 2),
+        // 별마다 서로 다른 느린 주기로 부드럽게 반짝이게 함
+        twinkleSpeed: random(0.22, 0.38),
+        // 밝기 변화는 은은하지만 눈에 띄도록 설정
+        twinkleAmount: radius > 1.35 ? random(0.16, 0.24) : random(0.12, 0.20),
+        color: warm ? "255, 226, 190" : "218, 231, 255",
+        hasGlow: radius > 1.15,
+        hasCross: radius > 1.65 && Math.random() < 0.45
+    };
+});
+let starTime = 0;
+
+// 시각별 하늘 색상. 24시간이 천천히 순환하도록 색을 보간합니다.
+const skyStops = [
+    { hour: 0,  top: [5, 10, 25],   mid: [17, 27, 42],   low: [38, 30, 35] },
+    { hour: 4,  top: [13, 22, 42],  mid: [43, 45, 59],   low: [76, 53, 51] },
+    { hour: 6,  top: [73, 91, 122], mid: [194, 132, 112], low: [91, 66, 63] },
+    { hour: 8,  top: [105, 157, 194], mid: [190, 211, 213], low: [91, 119, 120] },
+    { hour: 12, top: [79, 139, 183], mid: [183, 210, 218], low: [95, 123, 119] },
+    { hour: 16, top: [96, 132, 160], mid: [221, 166, 133], low: [96, 83, 75] },
+    { hour: 18, top: [57, 63, 91],   mid: [203, 113, 83],  low: [62, 49, 49] },
+    { hour: 20, top: [13, 21, 43],   mid: [48, 47, 65],    low: [51, 39, 40] },
+    { hour: 24, top: [5, 10, 25],    mid: [17, 27, 42],    low: [38, 30, 35] }
+];
+
+function mixColor(a, b, amount) {
+    return a.map((value, i) => Math.round(value + (b[i] - value) * amount));
+}
+
+function rgb(color) {
+    return `rgb(${color[0]}, ${color[1]}, ${color[2]})`;
+}
+
+function getSkyPalette() {
+    let index = 0;
+    while (index < skyStops.length - 2 && worldHour > skyStops[index + 1].hour) {
+        index++;
+    }
+
+    const from = skyStops[index];
+    const to = skyStops[index + 1];
+    const amount = Math.max(0, Math.min(1,
+        (worldHour - from.hour) / (to.hour - from.hour)
+    ));
+
+    return {
+        top: mixColor(from.top, to.top, amount),
+        mid: mixColor(from.mid, to.mid, amount),
+        low: mixColor(from.low, to.low, amount)
+    };
+}
+
+function getDaylight() {
+    // 06시 일출, 12시 정오, 18시 일몰을 기준으로 부드럽게 변화
+    return Math.max(0, Math.sin((worldHour - 6) / 12 * Math.PI));
+}
+
+function getNightFactor() {
+    return 1 - getDaylight();
+}
+
+function formatWorldTime() {
+    const totalMinutes = Math.min(1439, Math.floor(worldHour * 60));
+    const hour = Math.floor(totalMinutes / 60);
+    const minute = totalMinutes % 60;
+    const label = hour >= 5 && hour < 7 ? "여명"
+        : hour >= 7 && hour < 17 ? "낮"
+        : hour >= 17 && hour < 20 ? "노을"
+        : "밤";
+    return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")} · ${label}`;
+}
+
+function updateTimeUI(force = false) {
+    const minuteKey = Math.floor(worldHour * 60);
+    if (!force && minuteKey === lastDisplayedMinute) return;
+    lastDisplayedMinute = minuteKey;
+
+    const label = document.getElementById("timeLabel");
+    const slider = document.getElementById("timeSlider");
+    const button = document.getElementById("timeCycleBtn");
+
+    if (label) label.textContent = formatWorldTime();
+    if (slider) slider.value = worldHour;
+    if (button) {
+        button.textContent = autoTimeFlow ? "⏸ 흐름 멈추기" : "▶ 자동 변화";
+        button.classList.toggle("active", autoTimeFlow);
+    }
+}
+
+function drawBackground() {
+    const palette = getSkyPalette();
+    currentDaylight = getDaylight();
+
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, rgb(palette.top));
+    bg.addColorStop(.56, rgb(palette.mid));
+    bg.addColorStop(1, rgb(palette.low));
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // 비·눈·안개가 낀 날에는 별빛이 자연스럽게 흐려집니다.
+    const weatherStarFactor = weatherMode === "rain" ? 0.22
+        : weatherMode === "snow" ? 0.58
+        : 1;
+    const starVisibility = getNightFactor() * weatherStarFactor;
+
+    stars.forEach(s => {
+        const x = s.x * W;
+        const y = s.y * H;
+        const wave = Math.sin(starTime * s.twinkleSpeed + s.phase);
+        const twinkleAlpha = Math.max(0.08, Math.min(
+            0.96,
+            s.baseAlpha * (1 + wave * s.twinkleAmount)
+        ));
+        const alpha = twinkleAlpha * starVisibility;
+
+        if (s.hasGlow && alpha > 0.025) {
+            const glowRadius = s.radius * 4.5;
+            const halo = ctx.createRadialGradient(x, y, 0, x, y, glowRadius);
+            halo.addColorStop(0, `rgba(${s.color},${alpha * 0.18})`);
+            halo.addColorStop(1, `rgba(${s.color},0)`);
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(x, y, glowRadius, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.fillStyle = `rgba(${s.color},${alpha})`;
+        ctx.beginPath();
+        ctx.arc(x, y, s.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (s.hasCross && alpha > 0.12) {
+            const ray = s.radius * (2.2 + (wave + 1) * 0.35);
+            ctx.strokeStyle = `rgba(${s.color},${alpha * 0.20})`;
+            ctx.lineWidth = 0.55;
+            ctx.beginPath();
+            ctx.moveTo(x - ray, y);
+            ctx.lineTo(x + ray, y);
+            ctx.moveTo(x, y - ray);
+            ctx.lineTo(x, y + ray);
+            ctx.stroke();
+        }
+    });
+
+    // 달은 밤에 서서히 나타나고 낮에는 사라집니다.
+    const night = getNightFactor();
+    if (night > 0.01) {
+        const moonX = W * (0.53 + 0.25 * Math.sin((worldHour - 21) / 24 * Math.PI * 2));
+        const moonY = H * (0.18 + 0.035 * Math.cos((worldHour - 21) / 24 * Math.PI * 2));
+        ctx.save();
+        ctx.globalAlpha = night;
+        ctx.fillStyle = "#e7e0c9";
+        ctx.shadowColor = "#e7e0c9";
+        ctx.shadowBlur = 30;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, 27, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.restore();
+    }
+
+    // 낮에는 해가 천천히 하늘을 가로지릅니다.
+    if (currentDaylight > 0.015) {
+        const progress = Math.max(0, Math.min(1, (worldHour - 6) / 12));
+        const sunX = W * (0.08 + progress * 0.84);
+        const sunY = H * (0.37 - Math.sin(progress * Math.PI) * 0.19);
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, currentDaylight * 1.2);
+        ctx.fillStyle = "#ffe5a9";
+        ctx.shadowColor = "#ffd28a";
+        ctx.shadowBlur = 38;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 23, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.restore();
+    }
+
+    drawLocationScene(currentDaylight);
+}
+
+function sceneColor(nightColor, dayColor, daylight) {
+    return rgb(mixColor(nightColor, dayColor, daylight * 0.82));
+}
+
+function drawHillLayer(color, baseY, amplitude, frequency, phase = 0, bottom = H) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, baseY);
+    for (let x = 0; x <= W + 30; x += 24) {
+        const y = baseY
+            - Math.abs(Math.sin(x * frequency + phase)) * amplitude
+            - Math.abs(Math.cos(x * frequency * 1.83 + phase)) * amplitude * 0.32;
+        ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, bottom);
+    ctx.lineTo(0, bottom);
+    ctx.closePath();
+    ctx.fill();
+}
+
+function drawPine(x, baseY, size, color, snowy = false, glowColor = null) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x, baseY - size);
+    ctx.lineTo(x - size * 0.34, baseY - size * 0.42);
+    ctx.lineTo(x - size * 0.16, baseY - size * 0.42);
+    ctx.lineTo(x - size * 0.43, baseY - size * 0.08);
+    ctx.lineTo(x + size * 0.43, baseY - size * 0.08);
+    ctx.lineTo(x + size * 0.16, baseY - size * 0.42);
+    ctx.lineTo(x + size * 0.34, baseY - size * 0.42);
+    ctx.closePath();
+    if (glowColor) {
+        ctx.shadowColor = glowColor;
+        ctx.shadowBlur = size * 0.22;
+    }
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    if (snowy) {
+        ctx.strokeStyle = "rgba(238,247,255,.82)";
+        ctx.lineWidth = Math.max(1.2, size * 0.035);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x, baseY - size * 0.93);
+        ctx.lineTo(x - size * 0.23, baseY - size * 0.53);
+        ctx.moveTo(x, baseY - size * 0.64);
+        ctx.lineTo(x + size * 0.25, baseY - size * 0.35);
+        ctx.moveTo(x, baseY - size * 0.38);
+        ctx.lineTo(x - size * 0.25, baseY - size * 0.15);
+        ctx.stroke();
+    }
+}
+
+function drawDeciduousTree(x, baseY, size, color) {
+    ctx.strokeStyle = "#30231e";
+    ctx.lineWidth = Math.max(3, size * 0.075);
+    ctx.beginPath();
+    ctx.moveTo(x, baseY);
+    ctx.lineTo(x + size * 0.03, baseY - size * 0.66);
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, baseY - size * 0.72, size * 0.29, 0, Math.PI * 2);
+    ctx.arc(x - size * 0.2, baseY - size * 0.55, size * 0.22, 0, Math.PI * 2);
+    ctx.arc(x + size * 0.22, baseY - size * 0.54, size * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+function drawForestGround(daylight, options = {}) {
+    const groundY = H * 0.76;
+    const isWinter = !!options.winter;
+    const isAutumn = !!options.autumn;
+    const isFantasy = !!options.fantasy;
+
+    drawHillLayer(
+        sceneColor([12, 28, 34], isWinter ? [113, 139, 153] : [53, 83, 84], daylight),
+        groundY, H * 0.105, 0.009, 0.2
+    );
+
+    ctx.fillStyle = sceneColor(
+        isWinter ? [20, 34, 43] : isAutumn ? [24, 30, 23] : isFantasy ? [12, 27, 34] : [18, 30, 29],
+        isWinter ? [142, 165, 174] : isAutumn ? [83, 88, 55] : isFantasy ? [35, 70, 72] : [58, 82, 69],
+        daylight
+    );
+    ctx.fillRect(0, groundY, W, H - groundY);
+
+    // 지면에 가까워질수록 살짝 깊어지는 색층과 희미한 숲 바닥 질감.
+    const groundShade = ctx.createLinearGradient(0, groundY, 0, H);
+    groundShade.addColorStop(0, isWinter ? "rgba(214,231,241,.04)" : "rgba(130,153,117,.035)");
+    groundShade.addColorStop(1, "rgba(3,9,10,.30)");
+    ctx.fillStyle = groundShade;
+    ctx.fillRect(0, groundY, W, H - groundY);
+    for (let i = 0; i < 46; i++) {
+        const x = detailSeed(i, 4) * W;
+        const y = groundY + H * (0.045 + detailSeed(i, 5) * 0.19);
+        const width = 5 + detailSeed(i, 6) * 17;
+        ctx.strokeStyle = isWinter ? "rgba(223,239,247,.08)" : "rgba(171,157,111,.055)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + width, y - 1.5);
+        ctx.stroke();
+    }
+
+    const positions = [0.02, 0.09, 0.16, 0.25, 0.32, 0.68, 0.76, 0.85, 0.93, 0.99];
+    positions.forEach((p, i) => {
+        const x = p * W;
+        const size = H * (0.12 + (i % 3) * 0.035);
+        const base = groundY + H * 0.012;
+        if (isAutumn) {
+            const colors = ["#8d492b", "#b46a32", "#9e6b2d", "#75452c", "#c07b3b"];
+            drawDeciduousTree(x, base, size * 1.1, colors[i % colors.length]);
+        } else {
+            const color = isWinter
+                ? sceneColor([19, 39, 46], [65, 95, 101], daylight)
+                : isFantasy
+                    ? ["#102f39", "#173f45", "#26334d"][i % 3]
+                    : sceneColor([8, 20, 23], [31, 57, 49], daylight);
+            drawPine(x, base, size, color, isWinter, isFantasy ? "#54d5c5" : null);
+        }
+    });
+
+    if (isWinter) {
+        const snow = ctx.createLinearGradient(0, groundY - 10, 0, H);
+        snow.addColorStop(0, "rgba(218,233,243,.92)");
+        snow.addColorStop(1, "rgba(159,185,201,.78)");
+        ctx.fillStyle = snow;
+        ctx.fillRect(0, groundY + H * 0.018, W, H - groundY);
+    }
+
+    if (isFantasy) {
+        for (let i = 0; i < 16; i++) {
+            const x = (0.04 + (i * 0.071)) * W;
+            const y = groundY - H * (0.035 + (i % 4) * 0.018);
+            ctx.fillStyle = i % 2 ? "rgba(96,224,204,.72)" : "rgba(185,137,255,.72)";
+            ctx.shadowColor = ctx.fillStyle;
+            ctx.shadowBlur = 13;
+            ctx.beginPath();
+            ctx.arc(x, y, 2 + (i % 3), 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+    }
+}
+
+function drawMountainScene(daylight) {
+    // 연속된 능선 다각형으로 멀고 가까운 산맥을 구성해 깨져 보이는 틈을 없앱니다.
+    const drawRidge = (points, color, base = 0.86) => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(points[0][0] * W, points[0][1] * H);
+        for (let i = 1; i < points.length; i++) {
+            ctx.lineTo(points[i][0] * W, points[i][1] * H);
+        }
+        ctx.lineTo(W, H * base);
+        ctx.lineTo(0, H * base);
+        ctx.closePath();
+        ctx.fill();
+    };
+
+    const farRidge = [
+        [0.00, 0.65], [0.08, 0.56], [0.15, 0.61], [0.25, 0.39],
+        [0.32, 0.53], [0.43, 0.43], [0.53, 0.60], [0.64, 0.48],
+        [0.73, 0.57], [0.84, 0.37], [0.91, 0.52], [1.00, 0.58]
+    ];
+    const nearRidge = [
+        [0.00, 0.72], [0.10, 0.63], [0.19, 0.68], [0.30, 0.51],
+        [0.39, 0.61], [0.52, 0.48], [0.63, 0.64], [0.76, 0.49],
+        [0.87, 0.62], [1.00, 0.54]
+    ];
+
+    drawRidge(farRidge, sceneColor([25, 43, 57], [112, 140, 153], daylight), 0.86);
+    drawRidge(nearRidge, sceneColor([13, 27, 37], [76, 102, 112], daylight), 0.88);
+
+    // 봉우리마다 눈이 쌓인 사면을 인접한 면으로 표현합니다.
+    ctx.save();
+    ctx.fillStyle = `rgba(218,232,239,${0.11 + daylight * 0.36})`;
+    const snowFacets = [
+        [[0.185, 0.565], [0.25, 0.39], [0.305, 0.54], [0.267, 0.505], [0.244, 0.535]],
+        [[0.425, 0.565], [0.52, 0.48], [0.575, 0.585], [0.525, 0.555], [0.502, 0.57]],
+        [[0.695, 0.595], [0.76, 0.49], [0.825, 0.585], [0.775, 0.55], [0.75, 0.57]]
+    ];
+    for (const facet of snowFacets) {
+        ctx.beginPath();
+        ctx.moveTo(facet[0][0] * W, facet[0][1] * H);
+        for (let i = 1; i < facet.length; i++) {
+            ctx.lineTo(facet[i][0] * W, facet[i][1] * H);
+        }
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    // 앞쪽 암벽의 긴 사면 음영
+    ctx.strokeStyle = `rgba(8,18,27,${0.12 + getNightFactor() * 0.10})`;
+    ctx.lineWidth = Math.max(1, H * 0.002);
+    [
+        [0.31, 0.53, 0.27, 0.68], [0.36, 0.57, 0.39, 0.72],
+        [0.76, 0.51, 0.72, 0.69], [0.81, 0.54, 0.86, 0.72]
+    ].forEach(([x1, y1, x2, y2]) => {
+        ctx.beginPath();
+        ctx.moveTo(W * x1, H * y1);
+        ctx.lineTo(W * x2, H * y2);
+        ctx.stroke();
+    });
+    ctx.restore();
+
+    const ground = ctx.createLinearGradient(0, H * 0.82, 0, H);
+    ground.addColorStop(0, sceneColor([24, 37, 43], [83, 96, 86], daylight));
+    ground.addColorStop(1, sceneColor([13, 23, 27], [54, 68, 59], daylight));
+    ctx.fillStyle = ground;
+    ctx.fillRect(0, H * 0.82, W, H * 0.18);
+}
+function drawLakeScene(daylight) {
+    const horizon = H * 0.64;
+    drawHillLayer(sceneColor([12, 27, 39], [69, 106, 125], daylight), horizon + H * 0.08, H * 0.20, 0.008, 1.2);
+    const water = ctx.createLinearGradient(0, horizon, 0, H * 0.82);
+    water.addColorStop(0, sceneColor([22, 48, 64], [91, 142, 158], daylight));
+    water.addColorStop(1, sceneColor([14, 31, 39], [56, 95, 100], daylight));
+    ctx.fillStyle = water;
+    ctx.fillRect(0, horizon, W, H * 0.18);
+    for (let i = 0; i < 34; i++) {
+        const y = horizon + H * (0.025 + (i % 12) * 0.012);
+        const x = ((i * 137) % 997) / 997 * W;
+        const len = W * (0.018 + (i % 4) * 0.012);
+        ctx.strokeStyle = `rgba(194,218,221,${0.06 + daylight * 0.10})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(Math.min(W, x + len), y);
+        ctx.stroke();
+    }
+    ctx.fillStyle = sceneColor([20, 30, 29], [66, 87, 72], daylight);
+    ctx.fillRect(0, H * 0.79, W, H * 0.21);
+    if (getNightFactor() > 0.1) {
+        ctx.save();
+        ctx.globalAlpha = getNightFactor() * 0.13;
+        const reflection = ctx.createLinearGradient(0, horizon, 0, H * 0.78);
+        reflection.addColorStop(0, "#e8dfbc");
+        reflection.addColorStop(1, "rgba(232,223,188,0)");
+        ctx.fillStyle = reflection;
+        ctx.fillRect(W * 0.52, horizon, W * 0.10, H * 0.14);
+        ctx.restore();
+    }
+}
+
+function drawBeachScene(daylight) {
+    const horizon = H * 0.63;
+    const sea = ctx.createLinearGradient(0, horizon, 0, H * 0.82);
+    sea.addColorStop(0, sceneColor([24, 51, 68], [76, 142, 166], daylight));
+    sea.addColorStop(1, sceneColor([10, 31, 43], [41, 100, 115], daylight));
+    ctx.fillStyle = sea;
+    ctx.fillRect(0, horizon, W, H * 0.19);
+    for (let i = 0; i < 8; i++) {
+        const y = horizon + H * (0.035 + i * 0.019);
+        ctx.strokeStyle = `rgba(210,225,222,${0.10 + daylight * 0.14})`;
+        ctx.lineWidth = 1 + (i % 2) * 0.4;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        for (let x = 0; x <= W; x += 45) {
+            ctx.lineTo(x, y + Math.sin(x * 0.018 + i) * 2);
+        }
+        ctx.stroke();
+    }
+    const sand = ctx.createLinearGradient(0, H * 0.79, 0, H);
+    sand.addColorStop(0, sceneColor([79, 62, 50], [196, 169, 126], daylight));
+    sand.addColorStop(1, sceneColor([39, 34, 30], [133, 111, 83], daylight));
+    ctx.fillStyle = sand;
+    ctx.fillRect(0, H * 0.79, W, H * 0.21);
+}
+
+function drawCabinScene(daylight) {
+    drawForestGround(daylight);
+    const x = W * 0.78;
+    const y = H * 0.76;
+    const w = Math.min(W * 0.25, 230);
+    const h = H * 0.19;
+
+    const wall = ctx.createLinearGradient(x - w * 0.5, y - h, x + w * 0.5, y);
+    wall.addColorStop(0, sceneColor([34, 29, 27], [119, 82, 55], daylight));
+    wall.addColorStop(1, sceneColor([20, 20, 22], [78, 54, 40], daylight));
+    ctx.fillStyle = wall;
+    ctx.fillRect(x - w * 0.5, y - h, w, h);
+
+    // 벽체 양쪽을 덮는 하나의 연속된 지붕
+    const roof = ctx.createLinearGradient(x, y - h * 1.68, x, y - h);
+    roof.addColorStop(0, sceneColor([22, 23, 27], [75, 61, 53], daylight));
+    roof.addColorStop(1, sceneColor([13, 18, 23], [49, 43, 39], daylight));
+    ctx.fillStyle = roof;
+    ctx.beginPath();
+    ctx.moveTo(x - w * 0.64, y - h * 0.96);
+    ctx.lineTo(x, y - h * 1.68);
+    ctx.lineTo(x + w * 0.64, y - h * 0.96);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(20,17,17,.55)";
+    ctx.lineWidth = Math.max(2, H * 0.004);
+    ctx.beginPath();
+    ctx.moveTo(x - w * 0.64, y - h * 0.96);
+    ctx.lineTo(x, y - h * 1.68);
+    ctx.lineTo(x + w * 0.64, y - h * 0.96);
+    ctx.stroke();
+}
+function drawDesertScene(daylight) {
+    drawHillLayer(sceneColor([69, 49, 53], [194, 137, 99], daylight), H * 0.82, H * 0.16, 0.004, 1.5);
+    drawHillLayer(sceneColor([43, 34, 39], [157, 105, 76], daylight), H * 0.89, H * 0.11, 0.006, 3.2);
+    ctx.fillStyle = sceneColor([48, 38, 37], [166, 124, 88], daylight);
+    ctx.fillRect(0, H * 0.89, W, H * 0.11);
+
+    // 먼 모래언덕 위를 천천히 굴러가는 회전초
+    const drawTumbleweed = (cx, cy, radius, rotation) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rotation);
+        ctx.strokeStyle = sceneColor([45, 37, 36], [112, 76, 54], daylight);
+        ctx.lineWidth = Math.max(1.1, radius * 0.095);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        for (let i = 0; i < 11; i++) {
+            const angle = (Math.PI * 2 * i) / 11;
+            const ex = Math.cos(angle) * radius;
+            const ey = Math.sin(angle) * radius * 0.82;
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(ex * 0.48 + Math.sin(angle * 2) * radius * 0.18,
+                ey * 0.55, ex, ey);
+        }
+        ctx.stroke();
+        ctx.strokeStyle = sceneColor([74, 54, 43], [151, 103, 68], daylight);
+        ctx.lineWidth = Math.max(0.8, radius * 0.055);
+        for (let i = 0; i < 5; i++) {
+            ctx.beginPath();
+            ctx.ellipse(0, 0, radius * (0.42 + i * 0.09), radius * (0.32 + i * 0.075), i * 0.52, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        ctx.restore();
+    };
+
+    const tumbleRadius = Math.max(8, Math.min(17, H * 0.022));
+    const travelSpan = W + tumbleRadius * 2;
+    const travelA = (starTime * 31 + W * 0.18) % travelSpan;
+    const travelB = (starTime * 23 + W * 0.63) % travelSpan;
+    drawTumbleweed(travelA - tumbleRadius, H * 0.765, tumbleRadius, starTime * 2.4);
+    drawTumbleweed(W + tumbleRadius - travelB, H * 0.805, tumbleRadius * 0.78, -starTime * 2.0 + 1.2);
+
+    // 양쪽의 작은 선인장 실루엣은 회전초보다 앞쪽에 배치합니다.
+    [[0.10, 0.84], [0.90, 0.86]].forEach(([px, py]) => {
+        const x = px * W, base = py * H, size = H * 0.11;
+        ctx.strokeStyle = sceneColor([18, 35, 31], [60, 91, 65], daylight);
+        ctx.lineWidth = Math.max(5, size * 0.13);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x, base);
+        ctx.lineTo(x, base - size);
+        ctx.moveTo(x, base - size * 0.55);
+        ctx.lineTo(x - size * 0.28, base - size * 0.55);
+        ctx.lineTo(x - size * 0.28, base - size * 0.78);
+        ctx.moveTo(x, base - size * 0.38);
+        ctx.lineTo(x + size * 0.25, base - size * 0.38);
+        ctx.lineTo(x + size * 0.25, base - size * 0.62);
+        ctx.stroke();
+    });
+}
+function drawAlienScene(daylight) {
+    const night = getNightFactor();
+    const planetX = W * 0.78;
+    const planetY = H * 0.30;
+    const radius = Math.min(W, H) * 0.105;
+    ctx.save();
+    ctx.globalAlpha = 0.88;
+    ctx.fillStyle = sceneColor([75, 58, 111], [171, 154, 181], daylight);
+    ctx.shadowColor = "#a58aff";
+    ctx.shadowBlur = 34;
+    ctx.beginPath();
+    ctx.arc(planetX, planetY, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = `rgba(225,190,255,${0.34 + night * 0.28})`;
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.ellipse(planetX, planetY, radius * 1.55, radius * 0.38, -0.24, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    drawHillLayer(sceneColor([28, 27, 54], [86, 77, 111], daylight), H * 0.82, H * 0.17, 0.006, 2.2);
+    drawHillLayer(sceneColor([17, 21, 39], [60, 70, 89], daylight), H * 0.91, H * 0.10, 0.009, 0.4);
+    for (let i = 0; i < 14; i++) {
+        const x = ((i * 79) % 997) / 997 * W;
+        const y = H * (0.68 + (i % 4) * 0.035);
+        ctx.fillStyle = i % 2 ? "rgba(94,230,211,.6)" : "rgba(198,137,255,.6)";
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(x, y, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+}
+
+function detailSeed(index, salt = 0) {
+    const value = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453;
+    return value - Math.floor(value);
+}
+
+function drawStone(x, y, size, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x - size, y);
+    ctx.quadraticCurveTo(x - size * 0.8, y - size * 0.85, x, y - size * 0.62);
+    ctx.quadraticCurveTo(x + size * 0.95, y - size * 0.75, x + size, y);
+    ctx.quadraticCurveTo(x + size * 0.3, y + size * 0.22, x - size, y);
+    ctx.fill();
+}
+
+function drawGrassTuft(x, y, scale, color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(1, scale * 0.055);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x - scale * 0.16, y - scale * 0.48, x - scale * 0.30, y - scale * 0.78);
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + scale * 0.02, y - scale * 0.58, x + scale * 0.08, y - scale * 0.92);
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + scale * 0.22, y - scale * 0.43, x + scale * 0.43, y - scale * 0.68);
+    ctx.stroke();
+}
+
+function drawBranchFrame(daylight, autumn = false) {
+    const branchColor = autumn
+        ? sceneColor([42, 26, 22], [83, 54, 33], daylight)
+        : sceneColor([7, 18, 19], [27, 54, 43], daylight);
+    ctx.save();
+    ctx.strokeStyle = branchColor;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = Math.max(5, H * 0.012);
+    // 화면 양쪽 위에서 안쪽으로 뻗는 나뭇가지가 풍경을 프레임처럼 감쌉니다.
+    ctx.beginPath();
+    ctx.moveTo(-8, H * 0.08);
+    ctx.quadraticCurveTo(W * 0.13, H * 0.10, W * 0.29, H * 0.23);
+    ctx.moveTo(W + 8, H * 0.07);
+    ctx.quadraticCurveTo(W * 0.88, H * 0.10, W * 0.73, H * 0.22);
+    ctx.stroke();
+    for (let i = 0; i < 19; i++) {
+        const side = i < 10 ? 0 : 1;
+        const j = i % 10;
+        const x = side ? W * (0.76 + detailSeed(j, 4) * 0.24) : W * (0.02 + detailSeed(j, 8) * 0.25);
+        const y = H * (0.10 + detailSeed(j, 11) * 0.19);
+        const r = H * (0.010 + detailSeed(j, 17) * 0.016);
+        ctx.fillStyle = autumn
+            ? ["#783d28", "#a65a2e", "#c17c38", "#8b552e"][i % 4]
+            : ["#102a25", "#18372d", "#234333", "#294738"][i % 4];
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * 1.35, r * 0.72, detailSeed(i, 21) * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.restore();
+}
+
+function drawForestForeground(daylight, type = "forest") {
+    const groundY = H * 0.77;
+    const night = getNightFactor();
+    const isWinter = type === "winter";
+    const isAutumn = type === "autumn";
+    const isFantasy = type === "fantasy";
+    if (!isWinter && !isFantasy) drawBranchFrame(daylight, isAutumn);
+
+    // 가장자리의 돌과 풀은 중앙 모닥불을 가리지 않도록 양쪽에만 둡니다.
+    for (let i = 0; i < 16; i++) {
+        const side = i < 8 ? 0 : 1;
+        const j = i % 8;
+        const x = side ? W * (0.66 + detailSeed(j, 31) * 0.32) : W * (0.02 + detailSeed(j, 32) * 0.32);
+        const y = groundY + H * (0.12 + detailSeed(j, 33) * 0.16);
+        const size = H * (0.006 + detailSeed(j, 34) * 0.013);
+        const stoneColor = isWinter ? "#728795" : isAutumn ? "#4a352b" : "#263b34";
+        drawStone(x, y, size, stoneColor);
+        if (!isWinter) {
+            drawGrassTuft(x + (side ? -1 : 1) * size * 1.7, y + 2, size * 3.7,
+                isAutumn ? "#78502f" : isFantasy ? "#397d70" : "#365444");
+        }
+    }
+
+    if (isWinter) {
+        // 나뭇가지에 얹힌 눈과 바닥의 낮은 눈 둔덕을 추가합니다.
+        ctx.save();
+        ctx.strokeStyle = `rgba(231,243,250,${0.52 + daylight * 0.18})`;
+        ctx.lineCap = "round";
+        ctx.lineWidth = Math.max(2, H * 0.004);
+        for (let i = 0; i < 11; i++) {
+            const x = W * (0.05 + i * 0.09);
+            const y = H * (0.73 + detailSeed(i, 51) * 0.035);
+            ctx.beginPath();
+            ctx.moveTo(x - 17, y);
+            ctx.quadraticCurveTo(x, y - 7, x + 22, y - 2);
+            ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(239,247,252,.42)";
+        for (let i = 0; i < 13; i++) {
+            const x = W * (0.03 + i * 0.078);
+            const y = groundY + H * (0.12 + detailSeed(i, 53) * 0.13);
+            ctx.beginPath();
+            ctx.ellipse(x, y, H * 0.022, H * 0.006, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    if (isAutumn) {
+        // 바닥의 낙엽과 천천히 떠도는 몇 장의 잎사귀.
+        for (let i = 0; i < 34; i++) {
+            const x = detailSeed(i, 61) * W;
+            const y = groundY + H * (0.035 + detailSeed(i, 62) * 0.20);
+            const r = 2 + detailSeed(i, 63) * 3.5;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(detailSeed(i, 64) * Math.PI);
+            ctx.fillStyle = ["#b96c31", "#d08b3e", "#87472a", "#c08b42"][i % 4];
+            ctx.beginPath();
+            ctx.ellipse(0, 0, r * 1.3, r * 0.65, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+        for (let i = 0; i < 7; i++) {
+            const x = W * (0.08 + detailSeed(i, 65) * 0.84) + Math.sin(time * 0.3 + i) * 8;
+            const y = H * (0.43 + detailSeed(i, 66) * 0.22) + Math.sin(time * 0.22 + i) * 5;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(time * 0.25 + i);
+            ctx.fillStyle = `rgba(193,112,48,${0.48 + night * 0.15})`;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 5, 2.4, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+    }
+
+    if (isFantasy) {
+        // 발광 버섯과 보석 같은 작은 식생.
+        for (let i = 0; i < 8; i++) {
+            const side = i < 4 ? 0 : 1;
+            const j = i % 4;
+            const x = side ? W * (0.72 + j * 0.065) : W * (0.06 + j * 0.07);
+            const y = groundY + H * (0.08 + detailSeed(i, 72) * 0.12);
+            const glow = i % 2 ? "#8edbce" : "#c69aff";
+            ctx.save();
+            ctx.shadowColor = glow;
+            ctx.shadowBlur = 16;
+            ctx.strokeStyle = "rgba(194,220,218,.65)";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x, y - 13);
+            ctx.stroke();
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.ellipse(x, y - 14, 7, 4, 0, Math.PI, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+    }
+}
+
+function drawLakeDetails(daylight) {
+    const horizon = H * 0.64;
+    // 달빛과 모닥불이 수면 위에 길게 흔들리는 반사광.
+    const reflectionAlpha = 0.045 + getNightFactor() * 0.12 + daylight * 0.05;
+    ctx.save();
+    for (let i = 0; i < 24; i++) {
+        const y = horizon + H * (0.025 + i * 0.0055);
+        const center = W * (0.57 + Math.sin(time * 0.12 + i * 0.8) * 0.025);
+        const len = W * (0.018 + (i % 5) * 0.009);
+        ctx.strokeStyle = `rgba(227,203,157,${reflectionAlpha * (1 - i / 34)})`;
+        ctx.lineWidth = 1 + (i % 3) * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(center - len, y);
+        ctx.quadraticCurveTo(center, y + Math.sin(time * 0.2 + i) * 1.8, center + len, y);
+        ctx.stroke();
+    }
+    // 호숫가 갈대.
+    for (let side = 0; side < 2; side++) {
+        for (let i = 0; i < 6; i++) {
+            const x = side ? W * (0.88 + i * 0.018) : W * (0.02 + i * 0.018);
+            const y = H * 0.82;
+            const h = H * (0.055 + detailSeed(i, side + 81) * 0.045);
+            ctx.strokeStyle = sceneColor([34, 53, 48], [87, 111, 80], daylight);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.quadraticCurveTo(x - 4, y - h * 0.55, x + 2, y - h);
+            ctx.stroke();
+            ctx.fillStyle = "#8e8860";
+            ctx.beginPath();
+            ctx.ellipse(x + 2, y - h, 2, 7, 0.12, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+    ctx.restore();
+}
+
+function drawMountainDetails(daylight) {
+    ctx.save();
+    // 새 산 능선과 정확히 맞는 가는 설선과 암벽 결
+    ctx.strokeStyle = `rgba(224,237,242,${0.12 + daylight * 0.22})`;
+    ctx.lineWidth = Math.max(1, H * 0.0018);
+    const ridgeLines = [
+        [[0.205, 0.548], [0.25, 0.405], [0.292, 0.525]],
+        [[0.455, 0.55], [0.52, 0.492], [0.558, 0.57]],
+        [[0.72, 0.57], [0.76, 0.502], [0.81, 0.57]]
+    ];
+    ridgeLines.forEach(points => {
+        ctx.beginPath();
+        ctx.moveTo(points[0][0] * W, points[0][1] * H);
+        ctx.lineTo(points[1][0] * W, points[1][1] * H);
+        ctx.lineTo(points[2][0] * W, points[2][1] * H);
+        ctx.stroke();
+    });
+    for (let i = 0; i < 14; i++) {
+        const x = W * (0.035 + i * 0.071);
+        const y = H * (0.84 + detailSeed(i, 91) * 0.11);
+        drawStone(x, y, H * (0.012 + detailSeed(i, 92) * 0.018), sceneColor([22, 31, 36], [90, 104, 99], daylight));
+    }
+    ctx.restore();
+}
+function drawBeachDetails(daylight) {
+    const shoreY = H * 0.795;
+    ctx.save();
+    // 해변에 밀려와 얇게 남는 포말 선.
+    ctx.strokeStyle = `rgba(221,232,226,${0.23 + daylight * 0.22})`;
+    ctx.lineWidth = 2;
+    for (let row = 0; row < 3; row++) {
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 28) {
+            const y = shoreY + row * 9 + Math.sin(x * 0.016 + time * 0.18 + row) * (2.5 + row);
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+    }
+    // 조개와 작은 자갈.
+    for (let i = 0; i < 26; i++) {
+        const x = detailSeed(i, 101) * W;
+        const y = H * (0.84 + detailSeed(i, 102) * 0.13);
+        ctx.fillStyle = i % 3 === 0 ? "rgba(220,193,151,.55)" : "rgba(92,82,70,.48)";
+        ctx.beginPath();
+        ctx.ellipse(x, y, 2 + detailSeed(i, 103) * 3.5, 1.4 + detailSeed(i, 104) * 1.8, detailSeed(i, 105), 0, Math.PI * 2);
+        ctx.fill();
+    }
+    // 왼쪽 해안의 유목.
+    ctx.strokeStyle = "#392b25";
+    ctx.lineWidth = 7;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(W * 0.08, H * 0.91);
+    ctx.lineTo(W * 0.21, H * 0.885);
+    ctx.moveTo(W * 0.16, H * 0.897);
+    ctx.lineTo(W * 0.19, H * 0.87);
+    ctx.stroke();
+    ctx.restore();
+}
+
+function drawCabinDetails(daylight) {
+    const x = W * 0.78;
+    const y = H * 0.76;
+    const w = Math.min(W * 0.25, 230);
+    const h = H * 0.19;
+    const bodyLeft = x - w * 0.5;
+    const bodyRight = x + w * 0.5;
+    const windowY = y - h * 0.75;
+    const windowW = w * 0.16;
+    const windowH = h * 0.29;
+    const doorW = w * 0.18;
+    const doorH = h * 0.57;
+    const doorX = x - doorW * 0.5;
+    const doorY = y - doorH;
+
+    ctx.save();
+
+    // 지붕의 판자 결
+    ctx.strokeStyle = "rgba(20,17,17,.38)";
+    ctx.lineWidth = 1.2;
+    for (let i = 1; i <= 5; i++) {
+        const ratio = i / 6;
+        ctx.beginPath();
+        ctx.moveTo(x - w * (0.60 - ratio * 0.58), y - h * (0.98 + ratio * 0.66));
+        ctx.lineTo(x + w * (0.60 - ratio * 0.58), y - h * (0.98 + ratio * 0.66));
+        ctx.stroke();
+    }
+
+    // 벽의 통나무 결
+    ctx.strokeStyle = "rgba(27,20,18,.30)";
+    ctx.lineWidth = 1.3;
+    for (let i = 0; i < 5; i++) {
+        const yy = y - h * (0.86 - i * 0.16);
+        ctx.beginPath();
+        ctx.moveTo(bodyLeft + 3, yy);
+        ctx.lineTo(bodyRight - 3, yy);
+        ctx.stroke();
+    }
+
+    // 창문 두 개: 문과 겹치지 않도록 벽 양쪽에 대칭 배치
+    const windows = [x - w * 0.39, x + w * 0.23];
+    windows.forEach(wx => {
+        ctx.fillStyle = "rgba(255,177,89,.86)";
+        ctx.shadowColor = "#ff9b4b";
+        ctx.shadowBlur = 18;
+        ctx.fillRect(wx, windowY, windowW, windowH);
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = "#3d2a21";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(wx, windowY, windowW, windowH);
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(wx + windowW * 0.5, windowY + 2);
+        ctx.lineTo(wx + windowW * 0.5, windowY + windowH - 2);
+        ctx.moveTo(wx + 2, windowY + windowH * 0.5);
+        ctx.lineTo(wx + windowW - 2, windowY + windowH * 0.5);
+        ctx.stroke();
+    });
+
+    // 중앙의 문과 문손잡이
+    ctx.fillStyle = "#241c1a";
+    ctx.fillRect(doorX, doorY, doorW, doorH);
+    ctx.strokeStyle = "#8b6546";
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(doorX, doorY, doorW, doorH);
+    ctx.fillStyle = "#e3b66e";
+    ctx.beginPath();
+    ctx.arc(doorX + doorW * 0.78, doorY + doorH * 0.53, Math.max(1.8, w * 0.009), 0, Math.PI * 2);
+    ctx.fill();
+
+    // 문 바로 아래에 정렬된 계단
+    ctx.fillStyle = "#514039";
+    ctx.fillRect(doorX - w * 0.035, y + 1, doorW + w * 0.07, 5);
+    ctx.fillRect(doorX - w * 0.07, y + 7, doorW + w * 0.14, 5);
+
+    // 굴뚝은 오른쪽 지붕 사면과 맞닿도록 배치
+    const chimneyX = x + w * 0.285;
+    const chimneyW = w * 0.105;
+    const roofAtChimney = y - h * (1.68 - (0.285 / 0.64) * 0.72);
+    const chimneyTop = roofAtChimney - h * 0.42;
+    ctx.fillStyle = sceneColor([35, 31, 31], [112, 82, 65], daylight);
+    ctx.fillRect(chimneyX, chimneyTop, chimneyW, roofAtChimney - chimneyTop + 2);
+    ctx.fillStyle = "#332a28";
+    ctx.fillRect(chimneyX - 3, chimneyTop - 3, chimneyW + 6, 5);
+    ctx.strokeStyle = "rgba(17,15,15,.55)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(chimneyX, chimneyTop, chimneyW, roofAtChimney - chimneyTop + 2);
+
+    // 랜턴은 문 왼쪽 벽에, 연기는 굴뚝 중심에서 위로
+    ctx.fillStyle = "rgba(255,190,112,.90)";
+    ctx.shadowColor = "#ffad57";
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.arc(doorX - w * 0.09, doorY + doorH * 0.22, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    for (let i = 0; i < 6; i++) {
+        const drift = Math.sin(time * 0.22 + i * 1.3) * 7;
+        const px = chimneyX + chimneyW * 0.5 + drift;
+        const py = chimneyTop - 7 - i * 12 - (time * 1.4 % 12);
+        ctx.fillStyle = `rgba(190,194,190,${(0.065 + daylight * 0.035) * (1 - i * 0.12)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, 4 + i * 1.8, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.restore();
+}
+function drawDesertDetails(daylight) {
+    ctx.save();
+    // 모래언덕 위에 길게 이어지는 잔잔한 바람결.
+    for (let i = 0; i < 10; i++) {
+        const y = H * (0.84 + i * 0.012);
+        ctx.strokeStyle = `rgba(220,174,131,${0.055 + daylight * 0.08})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(W * 0.08, y);
+        ctx.bezierCurveTo(W * 0.34, y - 7, W * 0.62, y + 5, W * 0.94, y - 2);
+        ctx.stroke();
+    }
+    // 선인장의 작은 가시와 바위.
+    [[0.10, 0.84], [0.90, 0.86]].forEach(([px, py], index) => {
+        const x = px * W, base = py * H, size = H * 0.11;
+        ctx.strokeStyle = "rgba(190,185,145,.60)";
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 5; i++) {
+            const yy = base - size * (0.22 + i * 0.12);
+            ctx.beginPath();
+            ctx.moveTo(x - 4, yy);
+            ctx.lineTo(x - 9, yy - 3);
+            ctx.moveTo(x + 4, yy);
+            ctx.lineTo(x + 9, yy - 3);
+            ctx.stroke();
+        }
+        drawStone(x + (index ? -32 : 29), base + H * 0.06, H * 0.014, "#57443b");
+    });
+    ctx.restore();
+}
+
+function drawAlienDetails(daylight) {
+    const night = getNightFactor();
+    ctx.save();
+    // 작은 위성 행성과 멀리 떠 있는 별무리.
+    const moonX = W * 0.19;
+    const moonY = H * 0.29;
+    const r = Math.min(W, H) * 0.035;
+    ctx.fillStyle = sceneColor([113, 108, 145], [189, 184, 191], daylight);
+    ctx.shadowColor = "#a9a1e8";
+    ctx.shadowBlur = 15;
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = `rgba(192,172,255,${0.18 + night * 0.28})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(moonX, moonY, r * 1.6, r * 0.42, 0.22, 0, Math.PI * 2);
+    ctx.stroke();
+    // 지면의 수정 기둥.
+    for (let i = 0; i < 7; i++) {
+        const side = i < 4 ? 0 : 1;
+        const j = i % 4;
+        const x = side ? W * (0.76 + j * 0.055) : W * (0.035 + j * 0.055);
+        const base = H * (0.91 + detailSeed(i, 121) * 0.04);
+        const height = H * (0.045 + detailSeed(i, 122) * 0.07);
+        ctx.fillStyle = i % 2 ? "rgba(89,208,200,.34)" : "rgba(173,120,237,.38)";
+        ctx.strokeStyle = i % 2 ? "rgba(146,245,231,.58)" : "rgba(219,174,255,.62)";
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.moveTo(x, base);
+        ctx.lineTo(x + 5, base - height * 0.72);
+        ctx.lineTo(x + 2, base - height);
+        ctx.lineTo(x + 15, base - height * 0.62);
+        ctx.lineTo(x + 18, base);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+    ctx.restore();
+}
+
+function drawSceneDetails(daylight) {
+    switch (currentBackground) {
+        case "forest": drawForestForeground(daylight, "forest"); break;
+        case "winter": drawForestForeground(daylight, "winter"); break;
+        case "autumn": drawForestForeground(daylight, "autumn"); break;
+        case "fantasy": drawForestForeground(daylight, "fantasy"); break;
+        case "lake": drawLakeDetails(daylight); break;
+        case "mountain": drawMountainDetails(daylight); break;
+        case "beach": drawBeachDetails(daylight); break;
+        case "cabin": drawCabinDetails(daylight); break;
+        case "desert": drawDesertDetails(daylight); break;
+        case "alien": drawAlienDetails(daylight); break;
+    }
+}
+
+function drawLocationScene(daylight = 0) {
+    switch (currentBackground) {
+        case "lake": drawLakeScene(daylight); break;
+        case "mountain": drawMountainScene(daylight); break;
+        case "beach": drawBeachScene(daylight); break;
+        case "winter": drawForestGround(daylight, { winter: true }); break;
+        case "autumn": drawForestGround(daylight, { autumn: true }); break;
+        case "fantasy": drawForestGround(daylight, { fantasy: true }); break;
+        case "cabin": drawCabinScene(daylight); break;
+        case "desert": drawDesertScene(daylight); break;
+        case "alien": drawAlienScene(daylight); break;
+        default: drawForestGround(daylight); break;
+    }
+    drawSceneDetails(daylight);
+}
+
+
+// ===================================
+// 날씨 효과
+// ===================================
+function drawWeather() {
+    if (weatherMode === "rain") {
+        ctx.save();
+        ctx.lineCap = "round";
+
+        rainDrops.forEach(drop => {
+            const x = drop.x * W;
+            const y = drop.y * H;
+            const x2 = x + drop.length * drop.slope;
+            const y2 = y + drop.length;
+
+            // 모든 빗방울은 휘지 않는 짧은 직선입니다. 대부분 수직이고 일부만 좌우로 기울어집니다.
+            ctx.strokeStyle = `rgba(190, 211, 231, ${drop.slope === 0 ? 0.30 : 0.25})`;
+            ctx.lineWidth = drop.slope === 0 ? 0.95 : 0.85;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            // 방울마다 생성 때 정한 기울기를 유지한 채 직선 궤적으로 내려옵니다.
+            const frameScale = frameDeltaSeconds * 60;
+            const verticalStep = drop.speed * frameScale;
+            drop.y += verticalStep / H;
+            drop.x += (verticalStep * drop.slope) / W;
+
+            if (drop.y > 0.82 || drop.x < -0.12 || drop.x > 1.12) {
+                Object.assign(drop, createRainDrop(random(-0.20, -0.02)));
+            }
+        });
+        ctx.restore();
+    }
+
+    if (weatherMode === "snow") {
+        ctx.save();
+        const winterSnow = currentBackground === "winter";
+        const activeSnowflakes = winterSnow ? winterSnowflakes : snowflakes;
+
+        activeSnowflakes.forEach(flake => {
+            const x = flake.x * W + Math.sin(time * 0.18 + flake.phase) * (winterSnow ? 2.2 : 5);
+            const y = flake.y * H;
+            const alpha = winterSnow
+                ? 0.58 + (Math.sin(time * 0.10 + flake.phase) + 1) * 0.13
+                : 0.42 + (Math.sin(time * 0.12 + flake.phase) + 1) * 0.13;
+
+            // 폭설은 꼬리나 선을 그리지 않고, 크기와 투명도가 다른 눈송이 점으로 표현합니다.
+            // 큰 눈송이만 아주 약한 빛 번짐을 주어 깊이감을 만듭니다.
+            ctx.fillStyle = `rgba(244, 249, 255, ${alpha})`;
+            if (winterSnow && flake.size > 2.35) {
+                ctx.shadowColor = "rgba(225, 240, 255, 0.48)";
+                ctx.shadowBlur = 5;
+            } else if (!winterSnow && flake.size > 2.1) {
+                ctx.shadowColor = "rgba(220, 238, 255, 0.42)";
+                ctx.shadowBlur = 4;
+            } else {
+                ctx.shadowBlur = 0;
+            }
+
+            ctx.beginPath();
+            ctx.arc(x, y, flake.size, 0, Math.PI * 2);
+            ctx.fill();
+
+            const frameScale = frameDeltaSeconds * 60;
+            const verticalStep = flake.speed * (winterSnow ? 5.0 : 1) * frameScale;
+            flake.y += verticalStep / H;
+
+            if (winterSnow) {
+                // 화면 좌표 기준 오른쪽 아래 방향으로 일정하게 이동합니다.
+                // 작은 편차는 눈송이마다 다르게 주되, 진행 중 방향이 흔들리지 않게 합니다.
+                flake.x += (verticalStep * flake.drift) / W;
+
+                // 오른쪽 끝에서 왼쪽으로 되돌려 보내는 래핑 방식으로
+                // 왼쪽 하단을 포함한 화면 전체에 눈이 계속 공급됩니다.
+                if (flake.x > 1.04) {
+                    flake.x -= 1.08;
+                }
+
+                // 화면 바닥을 지나면 화면 전체 폭의 위쪽에서 다시 시작합니다.
+                if (flake.y > 1.04) {
+                    flake.y = random(-0.14, -0.015);
+                    flake.x = random(-0.04, 1.04);
+                }
+            } else {
+                flake.x += (Math.sin(time * 0.16 + flake.phase) * 0.12 + flake.drift * 0.018) * frameScale / W;
+
+                if (flake.y > 0.82 || flake.x > 1.04) {
+                    flake.y = random(-0.18, -0.015);
+                    flake.x = random(-0.04, 1.04);
+                }
+                if (flake.x < -0.04) {
+                    flake.y = random(-0.18, -0.015);
+                    flake.x = random(0, 1);
+                }
+            }
+        });
+        ctx.shadowBlur = 0;
+
+        // 일반 눈과 동일하게, 겨울 숲에는 시간이 지나며 바닥에 눈이 쌓입니다.
+        const snowCover = Math.min(1, snowAccumulatedSeconds / 45);
+        if (snowCover > 0) {
+            const groundY = H * 0.765;
+            const snowDepth = H * 0.025 * snowCover;
+            const snowGradient = ctx.createLinearGradient(0, groundY - snowDepth, 0, H);
+            snowGradient.addColorStop(0, "#f7fbff");
+            snowGradient.addColorStop(0.20, "#edf4fa");
+            snowGradient.addColorStop(1, "#dce8f1");
+
+            ctx.globalAlpha = snowCover;
+            ctx.fillStyle = snowGradient;
+            ctx.beginPath();
+            ctx.moveTo(0, groundY - snowDepth * 0.35);
+            for (let x = 0; x <= W + 40; x += 40) {
+                const drift = Math.sin(x * 0.012) * H * 0.004
+                    + Math.cos(x * 0.023) * H * 0.002;
+                ctx.lineTo(x, groundY - snowDepth + drift);
+            }
+            ctx.lineTo(W, H);
+            ctx.lineTo(0, H);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.globalAlpha = snowCover * 0.24;
+            ctx.strokeStyle = "#b9cbd9";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (let x = 0; x <= W + 30; x += 30) {
+                const y = groundY - snowDepth + Math.sin(x * 0.012) * H * 0.004;
+                if (x === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+}
+function drawWinterForegroundSnow() {
+    // 이 층은 불꽃·장작을 그린 뒤 호출되어 눈송이가 모닥불 앞을 실제로 가로지릅니다.
+    if (currentBackground !== "winter" || weatherMode !== "snow") return;
+
+    ctx.save();
+    ctx.shadowColor = "rgba(235, 246, 255, 0.28)";
+
+    const frameScale = frameDeltaSeconds * 60;
+    winterForegroundSnow.forEach(flake => {
+        const x = flake.x * W;
+        const y = flake.y * H;
+
+        ctx.globalAlpha = flake.alpha;
+        ctx.fillStyle = "#f7fbff";
+        ctx.shadowBlur = flake.size > 2.25 ? 4.5 : 1.2;
+        ctx.beginPath();
+        ctx.arc(x, y, flake.size, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 앞쪽 눈도 오른쪽 아래로 흐르는 일정한 직선 궤적을 유지합니다.
+        const verticalStep = flake.speed * 6.2 * frameScale;
+        flake.y += verticalStep / H;
+        flake.x += (verticalStep * flake.drift) / W;
+
+        // 오른쪽 끝을 지나면 왼쪽 위쪽에서 다시 나타나 화면 전경을 고르게 채웁니다.
+        if (flake.x > 1.05) {
+            flake.x = random(-0.05, 0.12);
+            flake.y = random(-0.16, 0.82);
+        } else if (flake.y > 1.05) {
+            flake.y = random(-0.18, -0.015);
+            flake.x = Math.random() < 0.62
+                ? random(0.27, 0.73)
+                : random(-0.03, 1.03);
+        }
+    });
+
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+    ctx.restore();
+}
+
+function changeWeather() {
+    const nextWeather = document.getElementById("weatherSelect").value;
+    if (nextWeather === "snow" && weatherMode !== "snow") {
+        snowAccumulatedSeconds = 0;
+    }
+    weatherMode = nextWeather;
+    const labels = {
+        clear: "맑고 고요한 하늘",
+        rain: "대부분 곧게, 일부는 바람에 살짝 기울어 내립니다",
+        snow: "눈송이가 천천히 내려 45초쯤 뒤 땅에 쌓입니다"
+    };
+    document.getElementById("weatherLabel").textContent = labels[weatherMode];
+}
+
+
+// ===================================
+// 배경 선택 및 전환 테스트 도구
+// ===================================
+const backgroundInfo = {
+    forest:   { name: "깊은 숲속", sound: "바람에 살랑이는 나뭇잎 소리" },
+    lake:     { name: "호숫가", sound: "잔잔한 물결과 호숫가 바람" },
+    mountain: { name: "산 정상", sound: "산등성이를 스치는 바람" },
+    beach:    { name: "바닷가", sound: "밀려왔다 물러가는 파도" },
+    winter:   { name: "겨울 숲", sound: "차갑고 부드러운 겨울바람" },
+    autumn:   { name: "가을 단풍 숲", sound: "바람에 스치는 마른 낙엽" },
+    fantasy:  { name: "판타지 숲", sound: "은은한 마법의 종소리" },
+    cabin:    { name: "숲속 오두막", sound: "오두막 주변의 바람과 나무 소리" },
+    desert:   { name: "사막의 밤", sound: "넓은 사막을 지나는 모래바람" },
+    alien:    { name: "외계 행성", sound: "낯선 행성의 낮은 공명음" }
+};
+
+const transitionCanvas = document.getElementById("transitionCanvas");
+const transitionCtx = transitionCanvas.getContext("2d");
+let transitionCleanupTimer = null;
+
+function updateBackgroundLabels() {
+    const info = backgroundInfo[currentBackground];
+    document.getElementById("sceneReadout").textContent = info.sound;
+    document.getElementById("backgroundSelect").value = currentBackground;
+    document.getElementById("devBackgroundSelect").value = currentBackground;
+    document.getElementById("devStatus").textContent =
+        `현재: ${transitionModeLabel(transitionMode)} · ${info.name}`;
+}
+
+function transitionModeLabel(mode) {
+    return mode === "fade" ? "페이드 전환"
+        : mode === "cinematic" ? "시네마틱 전환"
+        : "즉시 전환";
+}
+
+function setTransitionMode(mode) {
+    transitionMode = mode;
+    document.querySelectorAll(".transition-choice").forEach(button => {
+        button.classList.toggle("active", button.dataset.transition === mode);
+    });
+    updateBackgroundLabels();
+}
+
+function captureCurrentScene() {
+    transitionCanvas.width = canvas.width;
+    transitionCanvas.height = canvas.height;
+    transitionCtx.setTransform(1, 0, 0, 1, 0, 0);
+    transitionCtx.clearRect(0, 0, transitionCanvas.width, transitionCanvas.height);
+    transitionCtx.drawImage(canvas, 0, 0);
+}
+
+function playBackgroundTransition(mode) {
+    clearTimeout(transitionCleanupTimer);
+    transitionCanvas.classList.remove("fade-out", "cinematic-out");
+    transitionCanvas.style.display = "none";
+
+    if (mode === "instant") return;
+
+    captureCurrentScene();
+    transitionCanvas.style.display = "block";
+    // 애니메이션을 매번 처음부터 실행
+    void transitionCanvas.offsetWidth;
+    transitionCanvas.classList.add(mode === "cinematic" ? "cinematic-out" : "fade-out");
+
+    const duration = mode === "cinematic" ? 1500 : 1200;
+    transitionCleanupTimer = setTimeout(() => {
+        transitionCanvas.classList.remove("fade-out", "cinematic-out");
+        transitionCanvas.style.display = "none";
+    }, duration);
+}
+
+function applyBackground(id, mode = transitionMode) {
+    if (!backgroundInfo[id]) return;
+
+    // 겨울 숲을 선택하면 눈 날씨를 자동 적용합니다.
+    // 같은 배경을 다시 선택해도 사용자가 날씨를 바꿨다면 눈으로 되돌립니다.
+    const weatherSelect = document.getElementById("weatherSelect");
+    if (id === "winter") {
+        if (weatherSelect.value !== "snow" || weatherMode !== "snow") {
+            weatherSelect.value = "snow";
+            changeWeather();
+        }
+    } else if (currentBackground === "winter" && id !== "winter") {
+        // 겨울 숲을 벗어나면 눈 효과와 누적된 적설을 초기화하고 맑음으로 돌아갑니다.
+        if (weatherSelect.value !== "clear" || weatherMode !== "clear") {
+            weatherSelect.value = "clear";
+            changeWeather();
+        }
+    }
+
+    if (id === currentBackground) {
+        updateBackgroundLabels();
+        return;
+    }
+
+    // 이전 장면을 캡처한 뒤 새 장면을 그리기 시작합니다.
+    playBackgroundTransition(mode);
+    currentBackground = id;
+    updateBackgroundLabels();
+
+    if (soundOn && audioContext) {
+        rebuildLocationAmbience();
+    }
+}
+
+function changeBackgroundFromControl() {
+    applyBackground(document.getElementById("backgroundSelect").value, transitionMode);
+}
+
+function applyDevBackground() {
+    const id = document.getElementById("devBackgroundSelect").value;
+    applyBackground(id, transitionMode);
+}
+
+function testNextBackground() {
+    const ids = Object.keys(backgroundInfo);
+    const nextIndex = (ids.indexOf(currentBackground) + 1) % ids.length;
+    document.getElementById("devBackgroundSelect").value = ids[nextIndex];
+    applyBackground(ids[nextIndex], transitionMode);
+}
+
+setTransitionMode("cinematic");
+updateBackgroundLabels();
+
+// 시간 자동 변화: 실제 18분 동안 가상의 하루가 천천히 흐릅니다.
+function toggleTimeCycle() {
+    autoTimeFlow = !autoTimeFlow;
+    const slider = document.getElementById("timeSlider");
+    slider.disabled = autoTimeFlow;
+    updateTimeUI(true);
+}
+
+function setManualTime() {
+    autoTimeFlow = false;
+    // 0~23.99 범위를 그대로 사용해 23:59까지 선택할 수 있습니다.
+    worldHour = Math.max(0, Math.min(23.99, Number(document.getElementById("timeSlider").value)));
+    document.getElementById("timeSlider").disabled = false;
+    updateTimeUI(true);
+}
+
+// 빛
+function drawGlow() {
+    // 밝기 조절 기능을 추가하기 전의 기본 모닥불 빛 효과로 복원
+    const x = W / 2;
+    const y = H * .78;
+
+    const glow = ctx.createRadialGradient(
+        x, y, 5,
+        x, y, H * .55
+    );
+
+    glow.addColorStop(0, `rgba(255,110,25,${.12 + intensity * .025})`);
+    glow.addColorStop(.3, "rgba(180,65,20,0.12)");
+    glow.addColorStop(1, "rgba(0,0,0,0)");
+
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+}
+
+// 장작
+function drawLogs() {
+    const x = W / 2;
+    const y = H * .81;
+
+    function log(x1, y1, x2, y2, width) {
+        ctx.lineCap = "round";
+
+        ctx.strokeStyle = "#21140f";
+        ctx.lineWidth = width + 5;
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        const wood = ctx.createLinearGradient(x1, y1, x2, y2);
+
+        wood.addColorStop(0, "#47291b");
+        wood.addColorStop(.5, "#815035");
+        wood.addColorStop(1, "#2c1a12");
+
+        ctx.strokeStyle = wood;
+        ctx.lineWidth = width;
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        ctx.fillStyle = "#aa754d";
+        ctx.beginPath();
+        ctx.arc(x2, y2, width / 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#4c2a1b";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    }
+
+    log(x - 140, y + 20, x + 130, y + 50, 27);
+    log(x - 120, y + 50, x + 110, y + 13, 25);
+    log(x - 80, y + 40, x + 70, y + 38, 23);
+}
+
+// 불꽃
+function drawFlame(x, y, width, height, phase, color) {
+    const sway = Math.sin(time * 4 + phase) * width * .12;
+    const flicker = Math.sin(time * 8 + phase) * 5;
+
+    const h = height + flicker;
+
+    const gradient = ctx.createLinearGradient(
+        x, y, x + sway, y - h
+    );
+
+    gradient.addColorStop(0, "#ffcf45");
+    gradient.addColorStop(.3, color);
+    gradient.addColorStop(.7, "#f44c10");
+    gradient.addColorStop(1, "rgba(255,80,10,0)");
+
+    ctx.fillStyle = gradient;
+
+    ctx.beginPath();
+    ctx.moveTo(x - width / 2, y);
+
+    ctx.bezierCurveTo(
+        x - width * .8 + sway,
+        y - h * .3,
+        x - width * .1 + sway,
+        y - h * .75,
+        x + sway,
+        y - h
+    );
+
+    ctx.bezierCurveTo(
+        x + width * .6 + sway,
+        y - h * .7,
+        x + width * .8,
+        y - h * .3,
+        x + width / 2,
+        y
+    );
+
+    ctx.closePath();
+    ctx.fill();
+}
+
+function drawFire() {
+    const x = W / 2;
+    const y = H * .83;
+    const scale = .65 + intensity * .19;
+
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+
+    const glow = ctx.createRadialGradient(
+        x, y - 35, 5,
+        x, y - 35, 130 * scale
+    );
+
+    glow.addColorStop(0, "rgba(255,150,45,.45)");
+    glow.addColorStop(.4, "rgba(255,80,10,.12)");
+    glow.addColorStop(1, "rgba(255,50,0,0)");
+
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.ellipse(x, y - 30, 120 * scale, 150 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    for (let i = 0; i < 5; i++) {
+        drawFlame(
+            x + (i - 2) * 36,
+            y + 4,
+            65 * scale,
+            random(105, 155) * scale,
+            i * 2,
+            "#ff721f"
+        );
+    }
+
+    for (let i = 0; i < 4; i++) {
+        drawFlame(
+            x + (i - 1.5) * 24,
+            y,
+            38 * scale,
+            random(70, 110) * scale,
+            i * 3,
+            "#fff0a0"
+        );
+    }
+
+    drawFlame(
+        x,
+        y,
+        75 * scale,
+        125 * scale,
+        12,
+        "#ffd36b"
+    );
+
+    ctx.restore();
+}
+
+// 불티
+function createEmber() {
+    embers.push({
+        x: W / 2 + random(-70, 70),
+        y: H * .81,
+        vx: random(-1.2, 1.2),
+        vy: random(-3.5, -1.2),
+        life: random(45, 100),
+        maxLife: 100,
+        size: random(1, 3)
+    });
+}
+
+function drawEmbers() {
+    if (Math.random() < .35 + intensity * .1) {
+        createEmber();
+    }
+
+    embers = embers.filter(e => {
+        e.x += e.vx + Math.sin(time * 3 + e.x) * .4;
+        e.y += e.vy;
+        e.life -= 1;
+
+        const alpha = Math.max(0, e.life / e.maxLife);
+
+        ctx.fillStyle = `rgba(255,${random(100,210)},40,${alpha})`;
+        ctx.shadowColor = "#ff6c18";
+        ctx.shadowBlur = 12;
+
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.size, 0, Math.PI * 2);
+        ctx.fill();
+
+        return e.life > 0;
+    });
+
+    ctx.shadowBlur = 0;
+}
+
+// 연기
+function drawSmoke() {
+    if (Math.random() < .08) {
+        smoke.push({
+            x: W / 2 + random(-35, 35),
+            y: H * .7,
+            size: random(5, 12),
+            alpha: random(.05, .12),
+            life: 100
+        });
+    }
+
+    smoke = smoke.filter(s => {
+        s.y -= .7;
+        s.x += Math.sin(time + s.y) * .4;
+        s.size += .12;
+        s.life--;
+
+        ctx.fillStyle =
+            `rgba(170,170,170,${s.alpha * s.life / 100})`;
+
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+        ctx.fill();
+
+        return s.life > 0;
+    });
+}
+
+// 메인 애니메이션
+let lastFrameTimestamp = 0;
+
+function animate(timestamp) {
+    requestAnimationFrame(animate);
+
+    if (paused) {
+        if (Number.isFinite(timestamp)) lastFrameTimestamp = timestamp;
+        return;
+    }
+
+    // 별 반짝임과 시간 흐름은 실제 시간 기준으로 부드럽게 진행됩니다.
+    const deltaSeconds = Number.isFinite(timestamp) && lastFrameTimestamp
+        ? Math.min((timestamp - lastFrameTimestamp) / 1000, 0.05)
+        : 1 / 60;
+    if (Number.isFinite(timestamp)) lastFrameTimestamp = timestamp;
+    frameDeltaSeconds = deltaSeconds;
+    starTime += deltaSeconds;
+
+    if (weatherMode === "snow") {
+        snowAccumulatedSeconds += deltaSeconds;
+    }
+
+    if (autoTimeFlow) {
+        worldHour = (worldHour + deltaSeconds * (24 / 1080)) % 24;
+        updateTimeUI();
+    }
+
+    time += .018 * intensity;
+
+    drawBackground();
+    drawWeather();
+    drawGlow();
+    drawLogs();
+    drawFire();
+    drawEmbers();
+    drawSmoke();
+    drawWinterForegroundSnow();
+}
+
+animate();
+
+// ===================================
+// 조작바 이동 기능
+// ===================================
+
+const controls = document.getElementById("controls");
+const dragHandle = document.getElementById("dragHandle");
+
+let dragging = false;
+let offsetX = 0;
+let offsetY = 0;
+
+function moveControls(clientX, clientY) {
+    const rect = controls.getBoundingClientRect();
+
+    let left = clientX - offsetX;
+    let top = clientY - offsetY;
+
+    // 화면 밖으로 벗어나지 않도록 제한
+    left = Math.max(5, Math.min(left, window.innerWidth - rect.width - 5));
+    top = Math.max(5, Math.min(top, window.innerHeight - rect.height - 5));
+
+    controls.style.left = left + "px";
+    controls.style.top = top + "px";
+    controls.style.bottom = "auto";
+    controls.style.transform = "none";
+}
+
+dragHandle.addEventListener("pointerdown", e => {
+    e.preventDefault();
+
+    const rect = controls.getBoundingClientRect();
+
+    dragging = true;
+
+    offsetX = e.clientX - rect.left;
+    offsetY = e.clientY - rect.top;
+
+    dragHandle.setPointerCapture(e.pointerId);
+
+    // 중앙 정렬을 해제하고 현재 위치 고정
+    controls.style.left = rect.left + "px";
+    controls.style.top = rect.top + "px";
+    controls.style.bottom = "auto";
+    controls.style.transform = "none";
+});
+
+dragHandle.addEventListener("pointermove", e => {
+    if (!dragging) return;
+
+    moveControls(e.clientX, e.clientY);
+});
+
+dragHandle.addEventListener("pointerup", () => {
+    dragging = false;
+    savePosition();
+});
+
+dragHandle.addEventListener("pointercancel", () => {
+    dragging = false;
+    savePosition();
+});
+
+// 위치 저장
+function savePosition() {
+    const rect = controls.getBoundingClientRect();
+
+    try {
+        localStorage.setItem("fireControlsPosition", JSON.stringify({
+            left: rect.left / window.innerWidth,
+            top: rect.top / window.innerHeight
+        }));
+    } catch(e) {}
+}
+
+// 위치 불러오기
+function loadPosition() {
+    try {
+        const saved = JSON.parse(
+            localStorage.getItem("fireControlsPosition")
+        );
+
+        if (!saved) return;
+
+        const left = saved.left * window.innerWidth;
+        const top = saved.top * window.innerHeight;
+
+        const rect = controls.getBoundingClientRect();
+
+        controls.style.left =
+            Math.max(5, Math.min(left, window.innerWidth - rect.width - 5)) + "px";
+
+        controls.style.top =
+            Math.max(5, Math.min(top, window.innerHeight - rect.height - 5)) + "px";
+
+        controls.style.bottom = "auto";
+        controls.style.transform = "none";
+
+    } catch(e) {}
+}
+
+window.addEventListener("load", loadPosition);
+
+window.addEventListener("resize", () => {
+    if (dragging || controls.classList.contains("hidden")) return;
+
+    const rect = controls.getBoundingClientRect();
+
+    const left = Math.max(
+        5,
+        Math.min(rect.left, window.innerWidth - rect.width - 5)
+    );
+
+    const top = Math.max(
+        5,
+        Math.min(rect.top, window.innerHeight - rect.height - 5)
+    );
+
+    controls.style.left = left + "px";
+    controls.style.top = top + "px";
+    controls.style.bottom = "auto";
+    controls.style.transform = "none";
+
+    savePosition();
+});
+
+// ===================================
+// 조작바 숨기기 / 보이기
+// ===================================
+
+function hideControls() {
+    controls.classList.add("hidden");
+    document.getElementById("showBtn").classList.remove("hidden");
+}
+
+function showControls() {
+    controls.classList.remove("hidden");
+    document.getElementById("showBtn").classList.add("hidden");
+}
+
+
+// 개발자 패널은 일반 조작바와 별도로 이동하고 숨길 수 있습니다.
+const devPanel = document.getElementById("devPanel");
+const devDragHandle = document.getElementById("devDragHandle");
+
+function hideDevPanel() {
+    devPanel.classList.add("hidden");
+    document.getElementById("devShowBtn").classList.remove("hidden");
+}
+
+function showDevPanel() {
+    devPanel.classList.remove("hidden");
+    document.getElementById("devShowBtn").classList.add("hidden");
+}
+
+devDragHandle.addEventListener("pointerdown", e => {
+    if (e.target.closest("button")) return;
+    e.preventDefault();
+    const rect = devPanel.getBoundingClientRect();
+    devDragging = true;
+    devDragOffsetX = e.clientX - rect.left;
+    devDragOffsetY = e.clientY - rect.top;
+    devDragHandle.setPointerCapture(e.pointerId);
+});
+
+devDragHandle.addEventListener("pointermove", e => {
+    if (!devDragging) return;
+    const rect = devPanel.getBoundingClientRect();
+    const left = Math.max(5, Math.min(e.clientX - devDragOffsetX, window.innerWidth - rect.width - 5));
+    const top = Math.max(5, Math.min(e.clientY - devDragOffsetY, window.innerHeight - rect.height - 5));
+    devPanel.style.left = left + "px";
+    devPanel.style.top = top + "px";
+    devPanel.style.right = "auto";
+    devPanel.style.bottom = "auto";
+});
+
+devDragHandle.addEventListener("pointerup", () => { devDragging = false; });
+devDragHandle.addEventListener("pointercancel", () => { devDragging = false; });
+
+// 초기 시간과 날씨 표시
+// 음량 표시는 기존 기본 음량을 유지하도록 100%로 시작합니다.
+updateTimeUI(true);
+changeWeather();
+
+// 불꽃 세기
+document.getElementById("intensity").addEventListener("input", e => {
+    intensity = Number(e.target.value);
+});
+
+// 멈춤 / 재생
+function togglePause() {
+    paused = !paused;
+
+    document.getElementById("pauseBtn").textContent =
+        paused ? "▶ 재생" : "⏸ 멈춤";
+
+    // 불을 멈추거나 다시 켤 때 모닥불 소리만 조절하고 환경음은 계속 유지합니다.
+    if (soundOn && masterGain) {
+        applyFireVolume(0.25);
+    }
+}
+
+// 전체 화면
+function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+    } else {
+        document.exitFullscreen?.();
+    }
+}
+
+// ===================================
+// 모닥불 소리 + 장소별 환경음
+// ===================================
+let audioContext = null;
+let masterGain = null;
+let ambientGain = null;
+let soundOn = false;
+let fireVolume = 0.25;
+let environmentVolume = 1.00;
+let crackleTimer = null;
+let suspendTimer = null;
+let ambientNodes = [];
+
+// 기존 random() 함수를 소리 합성에도 사용합니다.
+function createNoiseBuffer(seconds = 5) {
+    const length = Math.floor(audioContext.sampleRate * seconds);
+    const buffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
+    const data = buffer.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < length; i++) {
+        const white = Math.random() * 2 - 1;
+        last = last * 0.65 + white * 0.35;
+        data[i] = last;
+    }
+    return buffer;
+}
+
+function createWhiteNoiseBuffer(seconds = 6) {
+    const length = Math.floor(audioContext.sampleRate * seconds);
+    const buffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+    return buffer;
+}
+
+function createFireAmbience() {
+    masterGain = audioContext.createGain();
+    masterGain.gain.value = 0;
+    masterGain.connect(audioContext.destination);
+
+    const buffer = createNoiseBuffer(5);
+
+    const lowSource = audioContext.createBufferSource();
+    const highPass = audioContext.createBiquadFilter();
+    const lowPass = audioContext.createBiquadFilter();
+    const lowGain = audioContext.createGain();
+    lowSource.buffer = buffer;
+    lowSource.loop = true;
+    highPass.type = "highpass";
+    highPass.frequency.value = 75;
+    lowPass.type = "lowpass";
+    lowPass.frequency.value = 420;
+    lowGain.gain.value = 0.12;
+    lowSource.connect(highPass);
+    highPass.connect(lowPass);
+    lowPass.connect(lowGain);
+    lowGain.connect(masterGain);
+    lowSource.start();
+
+    const midSource = audioContext.createBufferSource();
+    const midFilter = audioContext.createBiquadFilter();
+    const midGain = audioContext.createGain();
+    midSource.buffer = buffer;
+    midSource.loop = true;
+    midFilter.type = "bandpass";
+    midFilter.frequency.value = 900;
+    midFilter.Q.value = 0.55;
+    midGain.gain.value = 0.035;
+    midSource.connect(midFilter);
+    midFilter.connect(midGain);
+    midGain.connect(masterGain);
+    midSource.start();
+
+    const airSource = audioContext.createBufferSource();
+    const airHigh = audioContext.createBiquadFilter();
+    const airLow = audioContext.createBiquadFilter();
+    const airGain = audioContext.createGain();
+    airSource.buffer = buffer;
+    airSource.loop = true;
+    airHigh.type = "highpass";
+    airHigh.frequency.value = 500;
+    airLow.type = "lowpass";
+    airLow.frequency.value = 1800;
+    airGain.gain.value = 0.012;
+    airSource.connect(airHigh);
+    airHigh.connect(airLow);
+    airLow.connect(airGain);
+    airGain.connect(masterGain);
+    airSource.start();
+
+    const lfo = audioContext.createOscillator();
+    const lfoGain = audioContext.createGain();
+    lfo.type = "sine";
+    lfo.frequency.value = 0.13;
+    lfoGain.gain.value = 0.018;
+    lfo.connect(lfoGain);
+    lfoGain.connect(lowGain.gain);
+    lfo.start();
+
+    applyFireVolume(0.8);
+}
+
+function applyFireVolume(timeConstant = 0.15) {
+    if (!masterGain || !audioContext) return;
+    const target = paused ? 0.0001 : Math.max(0.0001, 0.65 * fireVolume);
+    masterGain.gain.cancelScheduledValues(audioContext.currentTime);
+    masterGain.gain.setTargetAtTime(target, audioContext.currentTime, timeConstant);
+}
+
+function applyEnvironmentVolume(timeConstant = 0.2) {
+    if (!ambientGain || !audioContext) return;
+    const target = Math.max(0.0001, 0.75 * environmentVolume);
+    ambientGain.gain.cancelScheduledValues(audioContext.currentTime);
+    ambientGain.gain.setTargetAtTime(target, audioContext.currentTime, timeConstant);
+}
+
+function changeFireVolume() {
+    const slider = document.getElementById("fireVolume");
+    fireVolume = Number(slider.value) / 100;
+    document.getElementById("fireVolumeText").textContent = slider.value + "%";
+    if (soundOn) applyFireVolume(0.08);
+}
+
+function changeEnvironmentVolume() {
+    const slider = document.getElementById("environmentVolume");
+    environmentVolume = Number(slider.value) / 100;
+    document.getElementById("environmentVolumeText").textContent = slider.value + "%";
+    if (soundOn) applyEnvironmentVolume(0.08);
+}
+
+function addAmbientNoise({ highpass = 100, lowpass = 1200, gain = 0.02, modulation = 0, bandpass = 0, q = 0.7 } = {}) {
+    const source = audioContext.createBufferSource();
+    const hp = audioContext.createBiquadFilter();
+    const lp = audioContext.createBiquadFilter();
+    const amp = audioContext.createGain();
+    source.buffer = createWhiteNoiseBuffer(6);
+    source.loop = true;
+    hp.type = "highpass";
+    hp.frequency.value = highpass;
+    lp.type = bandpass ? "bandpass" : "lowpass";
+    lp.frequency.value = bandpass || lowpass;
+    lp.Q.value = q;
+    amp.gain.value = gain;
+    source.connect(hp);
+    hp.connect(lp);
+    lp.connect(amp);
+    amp.connect(ambientGain);
+    source.start();
+    ambientNodes.push(source, hp, lp, amp);
+
+    if (modulation > 0) {
+        const lfo = audioContext.createOscillator();
+        const depth = audioContext.createGain();
+        lfo.type = "sine";
+        lfo.frequency.value = modulation;
+        depth.gain.value = gain * 0.65;
+        lfo.connect(depth);
+        depth.connect(amp.gain);
+        lfo.start();
+        ambientNodes.push(lfo, depth);
+    }
+}
+
+function addAmbientTone(frequency, gain = 0.004, wave = "sine", modulation = 0.08) {
+    const oscillator = audioContext.createOscillator();
+    const amp = audioContext.createGain();
+    oscillator.type = wave;
+    oscillator.frequency.value = frequency;
+    amp.gain.value = gain;
+    oscillator.connect(amp);
+    amp.connect(ambientGain);
+    oscillator.start();
+    ambientNodes.push(oscillator, amp);
+
+    if (modulation > 0) {
+        const lfo = audioContext.createOscillator();
+        const depth = audioContext.createGain();
+        lfo.frequency.value = modulation;
+        depth.gain.value = gain * 0.7;
+        lfo.connect(depth);
+        depth.connect(amp.gain);
+        lfo.start();
+        ambientNodes.push(lfo, depth);
+    }
+}
+
+function clearAmbientNodes() {
+    ambientNodes.forEach(node => {
+        try { if (typeof node.stop === "function") node.stop(); } catch (e) {}
+        try { node.disconnect(); } catch (e) {}
+    });
+    ambientNodes = [];
+}
+
+function rebuildLocationAmbience() {
+    if (!audioContext || !soundOn) return;
+    if (ambientGain) {
+        try {
+            ambientGain.gain.cancelScheduledValues(audioContext.currentTime);
+            ambientGain.gain.setTargetAtTime(0.0001, audioContext.currentTime, 0.12);
+        } catch (e) {}
+    }
+    clearAmbientNodes();
+    if (ambientGain) {
+        try { ambientGain.disconnect(); } catch (e) {}
+    }
+    ambientGain = audioContext.createGain();
+    ambientGain.gain.value = 0.0001;
+    ambientGain.connect(audioContext.destination);
+
+    // 장소에 맞는 소리를 낮은 음량으로 합성합니다.
+    switch (currentBackground) {
+        case "forest":
+            // 풀벌레처럼 들리는 고음 발진음은 제거하고, 잎사귀가 스치는 부드러운 바스락 소리만 남깁니다.
+            addAmbientNoise({ highpass: 180, lowpass: 1050, gain: 0.009, modulation: 0.075 });
+            addAmbientNoise({ highpass: 720, lowpass: 2850, bandpass: 1450, gain: 0.0065, modulation: 0.19, q: 0.42 });
+            break;
+        case "lake":
+            addAmbientNoise({ highpass: 180, lowpass: 1150, gain: 0.020, modulation: 0.10 });
+            addAmbientNoise({ highpass: 650, lowpass: 1900, gain: 0.006, modulation: 0.16 });
+            break;
+        case "mountain":
+            addAmbientNoise({ highpass: 65, lowpass: 620, gain: 0.032, modulation: 0.09 });
+            addAmbientNoise({ highpass: 300, lowpass: 1050, gain: 0.008, modulation: 0.15 });
+            break;
+        case "beach":
+            addAmbientNoise({ highpass: 75, lowpass: 520, gain: 0.034, modulation: 0.075 });
+            addAmbientNoise({ highpass: 260, lowpass: 1450, gain: 0.012, modulation: 0.075 });
+            break;
+        case "winter":
+            addAmbientNoise({ highpass: 230, lowpass: 1450, gain: 0.018, modulation: 0.13 });
+            addAmbientNoise({ highpass: 70, lowpass: 330, gain: 0.018, modulation: 0.08 });
+            break;
+        case "autumn":
+            addAmbientNoise({ highpass: 550, lowpass: 2300, bandpass: 1250, gain: 0.017, modulation: 0.22 });
+            addAmbientNoise({ highpass: 180, lowpass: 680, gain: 0.008, modulation: 0.11 });
+            break;
+        case "fantasy":
+            // 부드러운 공기층과 느리게 흔들리는 화음, 맑은 고음의 종소리로 몽환적인 분위기를 만듭니다.
+            addAmbientNoise({ highpass: 360, lowpass: 1750, gain: 0.0038, modulation: 0.055, bandpass: 820, q: 0.34 });
+            addAmbientTone(174.61, 0.0016, "sine", 0.035);
+            addAmbientTone(261.63, 0.0024, "sine", 0.045);
+            addAmbientTone(263.0, 0.00075, "sine", 0.032);
+            addAmbientTone(392.00, 0.00175, "sine", 0.052);
+            addAmbientTone(523.25, 0.00115, "triangle", 0.038);
+            addAmbientTone(659.25, 0.00065, "sine", 0.027);
+            addAmbientTone(783.99, 0.00042, "sine", 0.022);
+            break;
+        case "cabin":
+            addAmbientNoise({ highpass: 80, lowpass: 500, gain: 0.020, modulation: 0.10 });
+            addAmbientNoise({ highpass: 300, lowpass: 1050, gain: 0.007, modulation: 0.18 });
+            addAmbientTone(92, 0.0025, "triangle", 0.05);
+            break;
+        case "desert":
+            addAmbientNoise({ highpass: 55, lowpass: 420, gain: 0.030, modulation: 0.12 });
+            addAmbientNoise({ highpass: 180, lowpass: 850, gain: 0.006, modulation: 0.08 });
+            break;
+        case "alien":
+            addAmbientTone(55, 0.0045, "sine", 0.035);
+            addAmbientTone(82.4, 0.0032, "sine", 0.045);
+            addAmbientTone(164.8, 0.0018, "triangle", 0.06);
+            addAmbientNoise({ highpass: 500, lowpass: 1800, gain: 0.004, modulation: 0.11 });
+            break;
+    }
+
+    applyEnvironmentVolume(1.0);
+}
+
+function createSoftCrackle() {
+    if (!soundOn || paused || !audioContext || !masterGain || fireVolume <= 0) return;
+    const duration = random(0.18, 0.32);
+    const buffer = createNoiseBuffer(0.5);
+    const source = audioContext.createBufferSource();
+    const bandpass = audioContext.createBiquadFilter();
+    const lowpass = audioContext.createBiquadFilter();
+    const gain = audioContext.createGain();
+    source.buffer = buffer;
+    bandpass.type = "bandpass";
+    bandpass.frequency.value = random(500, 1200);
+    bandpass.Q.value = 0.7;
+    lowpass.type = "lowpass";
+    lowpass.frequency.value = 2200;
+    const now = audioContext.currentTime;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(random(0.003, 0.008), now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    source.connect(bandpass);
+    bandpass.connect(lowpass);
+    lowpass.connect(gain);
+    gain.connect(masterGain);
+    source.start(now);
+    source.stop(now + duration + 0.05);
+}
+
+function scheduleCrackle() {
+    if (!soundOn) return;
+    if (Math.random() < 0.22) createSoftCrackle();
+    crackleTimer = setTimeout(scheduleCrackle, random(350, 1200));
+}
+
+async function toggleSound() {
+    const button = document.getElementById("soundBtn");
+    if (!soundOn) {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) {
+                button.textContent = "🔇 지원되지 않는 브라우저";
+                return;
+            }
+            if (!audioContext) {
+                audioContext = new AudioCtx();
+                createFireAmbience();
+            }
+            clearTimeout(suspendTimer);
+            await audioContext.resume();
+            soundOn = true;
+            applyFireVolume(0.8);
+            rebuildLocationAmbience();
+            button.textContent = "🔊 소리 끄기";
+            button.classList.add("active");
+            scheduleCrackle();
+        } catch (error) {
+            console.error(error);
+            button.textContent = "🔇 소리 사용 불가";
+        }
+    } else {
+        soundOn = false;
+        clearTimeout(crackleTimer);
+        button.textContent = "🔇 소리 켜기";
+        button.classList.remove("active");
+        const now = audioContext.currentTime;
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setTargetAtTime(0.0001, now, 0.2);
+        if (ambientGain) {
+            ambientGain.gain.cancelScheduledValues(now);
+            ambientGain.gain.setTargetAtTime(0.0001, now, 0.2);
+        }
+        suspendTimer = setTimeout(() => {
+            if (!soundOn && audioContext) audioContext.suspend();
+        }, 1200);
+    }
+}
+
+</script>
+</body>
+</html>
