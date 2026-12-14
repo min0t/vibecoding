@@ -10,7 +10,7 @@
       min-height: 100vh;
       display: grid;
       place-items: center;
-      background: #0f172a;
+      background: #39C5BB;
       color: white;
       text-align: center;
     }
@@ -24,8 +24,10 @@
   <main>
     <h1>중앙고등학교 바이브코딩 시작!</h1>
     <p>내 이름: [핫도규]</p>
-    <button id="goalButton" onclick="handleClick()">오늘의 각오</button>
+    <button id="goalButton" onclick="handleClick()">물만난 준규</button>
     <p id="result"></p>
+    <button onclick="document.getElementById('motivation').textContent='오늘도 1% 성장!'">오늘의 각오</button>
+    <p id="motivation"></p>
   </main>
   <script>
   let count = 0;
