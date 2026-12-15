@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
+  <meta name="description" content="데이터와 코딩으로 사회 문제를 탐구하는 중앙고등학교 개인 진학 포트폴리오입니다.">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>중앙고등학교 바이브코딩 시작! - 개인 진학 포트폴리오</title>
   <style>
@@ -39,6 +40,17 @@
       white-space: nowrap;
     }
 
+    .menu-toggle {
+      display: none;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
     .nav-menu {
       display: flex;
       gap: clamp(10px, 2vw, 24px);
@@ -58,30 +70,1061 @@
       color: var(--accent);
     }
 
-    header,
+    .nav-menu a.active {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    #theme-toggle {
+      flex-shrink: 0;
+      padding: 8px 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+    }
+
     main {
       padding: 32px;
     }
 
-    header h1 {
+    .card { transition: transform .2s ease, box-shadow .2s ease; }
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 24px #0f172a24;
+    }
+
+    .hero {
+      padding: clamp(40px, 8vw, 88px) 24px;
+      border: 1px solid #e0e7ff;
+      border-radius: 24px;
+      background: linear-gradient(135deg, #eef2ff, var(--card) 58%, #e0e7ff);
+      text-align: center;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: #e0e7ff;
+      color: var(--accent);
+      font-size: .9rem;
+      font-weight: 700;
+    }
+
+    .hero h1 {
+      margin: 20px 0 12px;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      line-height: 1.2;
+    }
+
+    .hero p {
       margin: 0;
+      color: #475569;
+      font-size: clamp(1rem, 2vw, 1.2rem);
+    }
+
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 28px;
+    }
+
+    .hero-actions a {
+      padding: 11px 18px;
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      color: var(--accent);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .hero-actions a:first-child {
+      background: var(--accent);
+      color: var(--card);
+    }
+
+    .hero-actions a:hover {
+      filter: brightness(.92);
+    }
+
+    .about-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      margin-top: 24px;
+    }
+
+    .about-card {
+      padding: 24px;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      background: var(--card);
+    }
+
+    .project-card::before {
+      content: attr(data-icon); display: grid; place-items: center;
+      height: 110px; margin: -22px -22px 16px;
+      border-radius: 16px 16px 0 0; background: linear-gradient(135deg, #c4b5fd, #7dd3fc);
+      font-size: 2rem;
+    }
+
+    .about-card h2 {
+      margin: 0 0 14px;
+      font-size: 1.15rem;
+    }
+
+    .about-card p {
+      margin: 0;
+      color: #475569;
+    }
+
+    .profile-summary {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+    }
+
+    .profile-summary div {
+      display: grid;
+      grid-template-columns: 100px 1fr;
+      gap: 12px;
+    }
+
+    .profile-summary dt {
+      color: #64748b;
+      font-weight: 700;
+    }
+
+    .profile-summary dd {
+      margin: 0;
+    }
+
+    .keyword-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 20px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .keyword-list li {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: var(--accent);
+      font-size: .9rem;
+      font-weight: 700;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .stat-card {
+      padding: 22px;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      background: var(--card);
+      text-align: center;
+    }
+
+    .stat-card strong,
+    .stat-card span {
+      display: block;
+    }
+
+    .stat-card strong {
+      color: var(--accent);
+      font-size: 1.8rem;
+    }
+
+    .stat-card span {
+      color: #475569;
+    }
+
+    .subjects-section {
+      margin-top: 32px;
+    }
+
+    .subjects-section h2 {
+      margin: 0 0 16px;
+    }
+
+    .subject-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .subject-card {
+      padding: 22px;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      background: var(--card);
+    }
+
+    .subject-card h3 {
+      margin: 0 0 10px;
+      color: var(--accent);
+      font-size: 1.05rem;
+    }
+
+    .subject-card p {
+      margin: 0;
+      color: #475569;
+    }
+
+    .projects-section {
+      margin-top: 32px;
+    }
+
+    .projects-section h2 {
+      margin: 0 0 16px;
+    }
+
+    .project-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .filter-button {
+      padding: 8px 14px;
+      border: 1px solid #e2e8f0;
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .filter-button.active {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--card);
+    }
+
+    .project-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .project-card {
+      display: flex;
+      flex-direction: column;
+      padding: 22px;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      background: var(--card);
+    }
+
+    .project-card[hidden] {
+      display: none;
+    }
+
+    .project-card h3 {
+      margin: 0 0 10px;
+      color: var(--accent);
+      font-size: 1.05rem;
+    }
+
+    .project-card p {
+      margin: 0;
+      color: #475569;
+    }
+
+    .project-category {
+      align-self: flex-start;
+      margin-bottom: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: var(--accent);
+      font-size: .82rem;
+      font-weight: 700;
+    }
+
+    .project-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 16px 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .project-tools li {
+      padding: 4px 9px;
+      border-radius: 7px;
+      background: #f1f5f9;
+      color: #475569;
+      font-size: .82rem;
+    }
+
+    .project-open {
+      margin-top: auto;
+      align-self: flex-start;
+      padding: 8px 12px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-size: .9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .project-open:hover {
+      filter: brightness(.92);
+    }
+
+    #project-modal {
+      width: min(560px, calc(100% - 32px));
+      max-height: 80vh;
+      overflow-y: auto;
+      padding: 24px;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 24px 70px #0f172a33;
+    }
+
+    #project-modal::backdrop {
+      background: #0f172acc;
+      backdrop-filter: blur(3px);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+    }
+
+    #modal-close {
+      flex-shrink: 0;
+      padding: 7px 10px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .modal-field + .modal-field {
+      margin-top: 16px;
+    }
+
+    .modal-field h3 {
+      margin: 0 0 5px;
+      color: var(--accent);
+      font-size: 1rem;
+    }
+
+    .modal-field p {
+      margin: 0;
+      color: #475569;
+    }
+
+    .roadmap-section {
+      margin-top: 32px;
+    }
+
+    .roadmap-section h2 {
+      margin: 0 0 18px;
+    }
+
+    .roadmap-list {
+      position: relative;
+      display: grid;
+      gap: 18px;
+      margin: 0;
+      padding: 0 0 0 30px;
+      list-style: none;
+    }
+
+    .roadmap-list::before {
+      position: absolute;
+      top: 10px;
+      bottom: 10px;
+      left: 9px;
+      width: 2px;
+      background: #c7d2fe;
+      content: "";
+    }
+
+    .roadmap-item {
+      position: relative;
+      padding: 18px 20px;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      background: var(--card);
+    }
+
+    .roadmap-item::before {
+      position: absolute;
+      top: 23px;
+      left: -27px;
+      width: 12px;
+      height: 12px;
+      border: 3px solid var(--bg);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 2px #c7d2fe;
+      content: "";
+    }
+
+    .roadmap-year {
+      display: inline-block;
+      margin-bottom: 6px;
+      color: var(--accent);
+      font-size: .9rem;
+      font-weight: 700;
+    }
+
+    .roadmap-item h3 {
+      margin: 0 0 6px;
+    }
+
+    .roadmap-item p {
+      margin: 0;
+      color: #475569;
+    }
+
+    .reading-section {
+      margin-top: 32px;
+    }
+
+    .reading-section h2 {
+      margin: 0 0 18px;
+    }
+
+    .reading-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .reading-card {
+      padding: 22px;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      background: var(--card);
+    }
+
+    .reading-card h3 {
+      margin: 0 0 4px;
+      color: var(--accent);
+    }
+
+    .reading-author {
+      margin: 0;
+      color: #64748b;
+      font-size: .9rem;
+    }
+
+    .activity-example {
+      margin-top: 20px;
+    }
+
+    .activity-example h3 {
+      margin: 0 0 12px;
+    }
+
+    .activity-example p {
+      margin: 6px 0;
+      color: #475569;
+    }
+
+    .activity-example strong {
+      display: inline-block;
+      min-width: 64px;
+      color: var(--accent);
+    }
+
+    .reading-card blockquote {
+      margin: 16px 0;
+      padding: 10px 14px;
+      border-left: 3px solid var(--accent);
+      background: var(--bg);
+      color: var(--text);
+      font-size: .92rem;
+    }
+
+    .reading-career {
+      margin: 0;
+      color: #475569;
+      font-size: .92rem;
+    }
+
+    .reading-career strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--accent);
+    }
+
+    .activities-section {
+      margin-top: 32px;
+    }
+
+    .activities-section h2 {
+      margin: 0 0 8px;
+    }
+
+    .activities-section > p {
+      margin: 0 0 16px;
+      color: #64748b;
+      font-size: .9rem;
+    }
+
+    .activity-search-label {
+      display: block;
+      margin-bottom: 6px;
+      color: #334155;
+      font-weight: 700;
+    }
+
+    .activity-search {
+      width: min(100%, 360px);
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      background: var(--card);
+      color: var(--text);
+      font: inherit;
+    }
+
+    .activity-table-wrap {
+      overflow-x: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      background: var(--card);
+    }
+
+    .activity-table {
+      width: 100%;
+      min-width: 680px;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .activity-table th,
+    .activity-table td {
+      padding: 14px 16px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .activity-table th {
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 700;
+    }
+
+    .activity-table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .activity-table tbody tr[hidden] {
+      display: none;
+    }
+
+    .site-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 24px 32px;
+      border-top: 1px solid #e2e8f0;
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .site-footer p {
+      margin: 0;
+    }
+
+    .footer-contact {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .footer-contact a {
+      color: var(--accent);
+    }
+
+    #copy-email {
+      padding: 8px 12px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .back-to-top {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 20;
+      padding: 10px 14px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(8px);
+      transition: opacity .2s ease, transform .2s ease, visibility .2s;
+      cursor: pointer;
+    }
+
+    .back-to-top.visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      z-index: 30;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: #0f172a;
+      color: #fff;
+      opacity: 0;
+      visibility: hidden;
+      transform: translate(-50%, 10px);
+      transition: opacity .2s ease, transform .2s ease, visibility .2s;
+    }
+
+    #toast.visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, 0);
+    }
+
+    body.dark {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+    }
+
+    body.dark .nav-bar,
+    body.dark .site-footer,
+    body.dark .about-card,
+    body.dark .stat-card,
+    body.dark .subject-card,
+    body.dark .project-card,
+    body.dark .reading-card,
+    body.dark .activity-table-wrap,
+    body.dark .filter-button,
+    body.dark .roadmap-item,
+    body.dark #project-modal,
+    body.dark #modal-close,
+    body.dark #copy-email {
+      border-color: #334155;
+    }
+
+    body.dark .hero {
+      border-color: #3730a3;
+      background: linear-gradient(135deg, #1e1b4b, #1e293b 58%, #312e81);
+    }
+
+    body.dark .hero-badge,
+    body.dark .keyword-list li,
+    body.dark .project-category {
+      background: #312e81;
+      color: #e0e7ff;
+    }
+
+    body.dark .project-tools li {
+      background: #334155;
+      color: #e2e8f0;
+    }
+
+    body.dark .hero p,
+    body.dark .about-card p,
+    body.dark .profile-summary dt,
+    body.dark .stat-card span,
+    body.dark .subject-card p,
+    body.dark .project-card p,
+    body.dark .modal-field p,
+    body.dark .roadmap-item p,
+    body.dark .reading-author,
+    body.dark .reading-career,
+    body.dark .activities-section > p,
+    body.dark .activity-search-label,
+    body.dark .activity-example p {
+      color: #cbd5e1;
+    }
+
+    body.dark .activity-search {
+      border-color: #475569;
+    }
+
+    body.dark .activity-table th {
+      background: #334155;
+      color: #f8fafc;
+    }
+
+    body.dark .activity-table th,
+    body.dark .activity-table td {
+      border-color: #334155;
+    }
+
+    body.dark .roadmap-list::before {
+      background: #6366f1;
+    }
+
+    @media (max-width: 900px) {
+      .project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .reading-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 768px) {
+      main { padding: 16px; }
+      .about-grid,
+      .stats-grid,
+      .subject-grid,
+      .project-grid,
+      .reading-grid { grid-template-columns: 1fr; }
+      .nav-bar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 8px;
+        padding: 12px 16px;
+      }
+      .nav-logo { grid-column: 1; font-size: .9rem; }
+      .menu-toggle { display: block; grid-column: 2; grid-row: 1; padding: 6px 10px; }
+      #theme-toggle { grid-column: 3; grid-row: 1; padding: 6px 8px; font-size: .85rem; }
+      .nav-menu {
+        display: none;
+        grid-column: 1 / -1;
+        grid-row: 2;
+        flex-direction: column;
+        gap: 0;
+        overflow: visible;
+        white-space: normal;
+      }
+      .nav-menu.open { display: flex; }
+      .nav-menu a { display: block; padding: 8px 0; }
+      .site-footer { flex-direction: column; align-items: flex-start; padding: 20px 16px; }
+      .footer-contact { flex-wrap: wrap; }
+      .back-to-top { right: 16px; bottom: 16px; }
+      #toast { bottom: 16px; }
+    }
+
+    @media print {
+      .nav-bar, .project-filters, .back-to-top, .project-open, #copy-email { display: none !important; }
+      body, body.dark, body *, .project-card::before { background: #fff !important; color: #000 !important; }
+      main { padding: 0; }
+      .card, .activity-table-wrap { border: 1px solid #222 !important; box-shadow: none !important; }
+      .project-card[hidden] { display: flex !important; }
+      .activity-table th, .activity-table td { border-color: #222 !important; }
+      #toast, #project-modal { display: none !important; }
+      .site-footer { border-top: 1px solid #222 !important; }
     }
   </style>
 </head>
 <body>
   <nav class="nav-bar" aria-label="주요 메뉴">
     <a class="nav-logo" href="#intro">중앙고 포트폴리오</a>
-    <ul class="nav-menu">
+    <button class="menu-toggle" id="menu-toggle" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="nav-menu">☰</button>
+    <ul class="nav-menu" id="nav-menu">
       <li><a href="#intro">소개</a></li>
+      <li><a href="#subjects">교과 역량</a></li>
       <li><a href="#projects">프로젝트</a></li>
       <li><a href="#roadmap">진로로드맵</a></li>
       <li><a href="#reading">독서탐구</a></li>
       <li><a href="#activities">활동기록</a></li>
     </ul>
+    <button id="theme-toggle" type="button" aria-pressed="false">🌙 다크모드</button>
   </nav>
-  <header>
-    <h1>개인 진학 포트폴리오</h1>
-  </header>
-  <main></main>
+  <main>
+    <section class="hero" id="intro" aria-labelledby="hero-title">
+      <span class="hero-badge">중앙고등학교 바이브코딩 시작!</span>
+      <h1 id="hero-title">[홍길동]의 진로·탐구 포트폴리오</h1>
+      <p>데이터와 코딩으로 사회 문제를 해결하는 예비 공학도</p>
+      <div class="hero-actions">
+        <a href="#projects">프로젝트 보기</a>
+        <a href="#about">자기소개 요약</a>
+      </div>
+    </section>
+    <section class="about-grid" id="about" aria-label="자기소개 요약">
+      <article class="card about-card">
+        <h2>나의 진로 비전 &amp; 지원 동기</h2>
+        <p>희망 전공은 소프트웨어학과이며, 문제 해결과 데이터 분석을 중심으로 기술의 가능성을 탐구하고 싶습니다.<br>일상에서 발견한 불편을 데이터와 코딩으로 분석하고, 사용자가 체감할 수 있는 해결책으로 발전시키겠습니다.<br>꾸준한 탐구와 협업을 통해 안전하고 가치 있는 소프트웨어를 만드는 개발자로 성장하겠습니다.</p>
+      </article>
+      <article class="card about-card">
+        <h2>관심 분야 한눈에 보기</h2>
+        <dl class="profile-summary">
+          <div><dt>희망 계열</dt><dd>공학 계열</dd></div>
+          <div><dt>핵심 관심사</dt><dd>데이터 기반 사회 문제 해결</dd></div>
+          <div><dt>대표 기술</dt><dd>Python · 데이터 분석</dd></div>
+        </dl>
+        <ul class="keyword-list" aria-label="핵심 키워드">
+          <li>#문제해결</li>
+          <li>#데이터분석</li>
+          <li>#협업</li>
+        </ul>
+      </article>
+    </section>
+    <section class="stats-grid" aria-label="활동 요약">
+      <article class="card stat-card"><strong>4건</strong><span>수행 프로젝트</span></article>
+      <article class="card stat-card"><strong>6편</strong><span>심화 탐구 보고서</span></article>
+      <article class="card stat-card"><strong>12권</strong><span>진로 연계 독서</span></article>
+    </section>
+    <section class="subjects-section" id="subjects" aria-labelledby="subjects-title">
+      <h2 id="subjects-title">교과 세특 연계 역량</h2>
+      <div class="subject-grid">
+        <article class="card subject-card">
+          <h3>정보·프로그래밍</h3>
+          <p>문제를 단계별로 분석하고 프로그래밍으로 해결 과정을 구현합니다.</p>
+        </article>
+        <article class="card subject-card">
+          <h3>확률과 통계</h3>
+          <p>자료를 수집하고 해석해 통계적 근거를 바탕으로 결론을 도출합니다.</p>
+        </article>
+        <article class="card subject-card">
+          <h3>과학 탐구 실험</h3>
+          <p>변인을 통제하고 실험 결과를 분석해 탐구 가설을 검증합니다.</p>
+        </article>
+      </div>
+    </section>
+    <section class="projects-section" id="projects" aria-labelledby="projects-title">
+      <h2 id="projects-title">대표 탐구 &amp; 바이브코딩 프로젝트</h2>
+      <div class="project-filters" role="group" aria-label="프로젝트 분류">
+        <button class="filter-button active" type="button" data-filter="all" aria-pressed="true">전체</button>
+        <button class="filter-button" type="button" data-filter="web-coding" aria-pressed="false">웹·코딩</button>
+        <button class="filter-button" type="button" data-filter="subject-research" aria-pressed="false">교과탐구</button>
+        <button class="filter-button" type="button" data-filter="club" aria-pressed="false">동아리</button>
+      </div>
+      <div class="project-grid">
+        <article class="card project-card" data-category="subject-research" data-icon="📊">
+          <span class="project-category">교과탐구</span>
+          <h3>교내 에너지 사용량 시각화</h3>
+          <p>에너지 사용 데이터를 정리하고 시각화해 절약할 수 있는 방법을 탐구합니다.</p>
+          <ul class="project-tools" aria-label="사용 도구"><li>Python</li><li>CSV</li><li>HTML</li></ul>
+          <button class="project-open" type="button" data-title="교내 에너지 사용량 시각화" data-motivation="학교에서 낭비되는 에너지를 줄일 방법을 찾기 위해 주제를 정했습니다." data-process="시간대별 에너지 사용 자료를 정리하고 그래프로 비교해 사용량이 높은 구간과 절약 아이디어를 살펴봅니다." data-reflection="자료를 시각화하면 문제의 원인을 더 쉽게 발견하고, 작은 실천도 구체적인 개선으로 이어질 수 있음을 배웠습니다.">자세히 보기</button>
+        </article>
+        <article class="card project-card" data-category="club" data-icon="📚">
+          <span class="project-category">동아리</span>
+          <h3>독서 동아리 기록 데이터 분석</h3>
+          <p>독서 기록을 분류하고 관심 주제와 진로 탐색의 흐름을 분석합니다.</p>
+          <ul class="project-tools" aria-label="사용 도구"><li>Google Sheets</li><li>JavaScript</li></ul>
+          <button class="project-open" type="button" data-title="독서 동아리 기록 데이터 분석" data-motivation="함께 읽은 책을 기록하고, 구성원들이 어떤 주제에 관심을 보이는지 알아보고자 했습니다." data-process="도서 정보를 주제별로 분류해 표로 정리하고, 관심 분야별 비율과 학기별 변화를 비교합니다." data-reflection="기록을 함께 정리하고 해석하는 과정에서 데이터 분석과 협업이 탐구의 깊이를 더한다는 점을 느꼈습니다.">자세히 보기</button>
+        </article>
+        <article class="card project-card" data-category="web-coding" data-icon="💻">
+          <span class="project-category">웹·코딩</span>
+          <h3>학습 목표 관리 웹앱</h3>
+          <p>HTML, CSS, JavaScript로 목표를 기록하고 실천 여부를 확인하는 웹앱을 만듭니다.</p>
+          <ul class="project-tools" aria-label="사용 도구"><li>HTML</li><li>CSS</li><li>JavaScript</li></ul>
+          <button class="project-open" type="button" data-title="학습 목표 관리 웹앱" data-motivation="해야 할 일을 꾸준히 실천하고 진행 상황을 한눈에 확인할 도구가 필요해 웹앱을 구상했습니다." data-process="목표 입력, 목록 추가, 완료 체크 기능을 HTML과 CSS로 구성하고 JavaScript로 동작을 연결합니다." data-reflection="작은 기능도 사용자의 흐름을 고려해 설계해야 편리해진다는 점과, 직접 만든 도구가 실천을 도울 수 있음을 배웠습니다.">자세히 보기</button>
+        </article>
+        <article class="card project-card" data-category="web-coding" data-icon="🤖">
+          <span class="project-category">웹·코딩</span>
+          <h3>AI 탐구 주제 도우미</h3>
+          <p>관심 키워드를 바탕으로 탐구 질문과 자료 조사 방향을 정리합니다.</p>
+          <ul class="project-tools" aria-label="사용 도구"><li>HTML</li><li>JavaScript</li><li>Ollama</li></ul>
+          <button class="project-open" type="button" data-title="AI 탐구 주제 도우미" data-motivation="관심 분야에서 구체적인 탐구 질문을 만들고 조사 방향을 정하는 데 도움을 주는 도구를 구상했습니다." data-process="관심 키워드를 입력받아 로컬 Ollama 모델에 전달하고, 생성된 아이디어를 웹 화면에 보여주는 흐름을 설계합니다." data-reflection="AI가 아이디어 탐색을 돕더라도 결과를 검토하고 근거를 확인하는 사용자의 판단이 중요하다는 점을 배웠습니다.">자세히 보기</button>
+        </article>
+      </div>
+    </section>
+    <section class="roadmap-section" id="roadmap" aria-labelledby="roadmap-title">
+      <h2 id="roadmap-title">고교 3년 진로 성장 로드맵</h2>
+      <ol class="roadmap-list">
+        <li class="card roadmap-item">
+          <span class="roadmap-year">1학년</span>
+          <h3>기초 탐색</h3>
+          <p>다양한 교과와 활동을 경험하며 관심 분야를 발견하고 기초 역량을 다집니다.</p>
+        </li>
+        <li class="card roadmap-item">
+          <span class="roadmap-year">2학년</span>
+          <h3>심화 탐구</h3>
+          <p>관심 주제를 구체화하고 데이터와 코딩을 활용해 깊이 있는 탐구를 진행합니다.</p>
+        </li>
+        <li class="card roadmap-item">
+          <span class="roadmap-year">3학년</span>
+          <h3>전공 연결</h3>
+          <p>탐구 결과와 활동을 희망 전공과 연결해 진로 방향과 성장 과정을 정리합니다.</p>
+        </li>
+      </ol>
+    </section>
+    <section class="reading-section" id="reading" aria-labelledby="reading-title">
+      <h2 id="reading-title">진로 연계 독서 탐구 기록</h2>
+      <div class="reading-grid">
+        <article class="card reading-card">
+          <h3>팩트풀니스</h3>
+          <p class="reading-author">저자: 한스 로슬링</p>
+          <blockquote>“[데이터 해석과 관련해 인상 깊었던 문장과 쪽수를 기록하세요.]”</blockquote>
+          <p class="reading-career"><strong>진로 연결</strong>통계 자료를 비판적으로 읽고 데이터 분석으로 사회 문제를 이해하는 역량을 기릅니다.</p>
+        </article>
+        <article class="card reading-card">
+          <h3>생각에 관한 생각</h3>
+          <p class="reading-author">저자: 대니얼 카너먼</p>
+          <blockquote>“[판단과 의사결정에 관해 기억하고 싶은 문장을 기록하세요.]”</blockquote>
+          <p class="reading-career"><strong>진로 연결</strong>사용자의 판단 과정을 고려해 더 나은 데이터 기반 서비스를 설계하는 데 연결합니다.</p>
+        </article>
+        <article class="card reading-card">
+          <h3>침묵의 봄</h3>
+          <p class="reading-author">저자: 레이첼 카슨</p>
+          <blockquote>“[과학과 환경의 관계에서 인상 깊었던 문장을 기록하세요.]”</blockquote>
+          <p class="reading-career"><strong>진로 연결</strong>과학 기술이 환경과 사회에 미치는 영향을 살피며 책임 있는 공학의 의미를 탐구합니다.</p>
+        </article>
+      </div>
+    </section>
+    <section class="activities-section" id="activities" aria-labelledby="activities-title">
+      <h2 id="activities-title">수상 및 주요 활동 기록</h2>
+      <p>아래는 예시 기록입니다. 실제 활동에 맞게 수정하세요.</p>
+      <label class="activity-search-label" for="activity-search">활동 검색</label>
+      <input class="activity-search" id="activity-search" type="search" placeholder="활동명, 시기, 구분 검색">
+      <div class="activity-table-wrap">
+        <table class="activity-table">
+          <thead>
+            <tr><th scope="col">시기</th><th scope="col">활동명</th><th scope="col">구분</th><th scope="col">역할 및 성과</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>2025.03–06</td><td>교내 환경 데이터 탐구</td><td>탐구</td><td>자료 분석 및 시각화 결과 발표</td></tr>
+            <tr><td>2025.07</td><td>과학 탐구 발표회</td><td>수상</td><td>에너지 절약 주제 발표, 우수상</td></tr>
+            <tr><td>2025.09–12</td><td>독서·코딩 동아리</td><td>동아리</td><td>독서 기록 분석 웹 도구 제작</td></tr>
+            <tr><td>2026.01</td><td>청소년 코딩 나눔 활동</td><td>봉사</td><td>기초 코딩 활동 기획 및 진행</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <article class="card about-card activity-example">
+        <h3>급식 잔반 줄이기 캠페인 데이터 분석 예시</h3>
+        <p><strong>동기</strong>급식 잔반을 줄이고 학생들의 식생활 만족도를 높이고자 했습니다.</p>
+        <p><strong>과정</strong>메뉴별 잔반량을 기록하고 선호도 설문 결과와 비교해 캠페인 아이디어를 정했습니다.</p>
+        <p><strong>결과</strong>캠페인 전후의 잔반량 변화를 정리해 학생들과 결과를 공유했습니다.</p>
+        <p><strong>배운 점</strong>데이터를 행동으로 연결하려면 정확한 기록과 구성원의 참여가 함께 필요함을 배웠습니다.</p>
+      </article>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <p>중앙고등학교 | [핫도규] 진학 포트폴리오</p>
+    <div class="footer-contact">
+      <a id="portfolio-email" href="mailto:student@example.com">student@example.com</a>
+      <button id="copy-email" type="button">이메일 복사</button>
+    </div>
+  </footer>
+  <button class="back-to-top" id="back-to-top" type="button">↑ 맨 위로</button>
+  <div id="toast" role="status" aria-live="polite">복사되었습니다!</div>
+  <dialog id="project-modal" aria-labelledby="modal-title">
+    <div class="modal-header">
+      <h2 id="modal-title"></h2>
+      <button id="modal-close" type="button">닫기</button>
+    </div>
+    <section class="modal-field"><h3>탐구 동기</h3><p id="modal-motivation"></p></section>
+    <section class="modal-field"><h3>해결 과정</h3><p id="modal-process"></p></section>
+    <section class="modal-field"><h3>느낀 점</h3><p id="modal-reflection"></p></section>
+  </dialog>
+  <script>
+    const themeToggle = document.querySelector("#theme-toggle");
+    const applyTheme = dark => { document.body.classList.toggle("dark", dark); themeToggle.setAttribute("aria-pressed", dark); themeToggle.textContent = dark ? "☀️ 라이트모드" : "🌙 다크모드"; };
+    applyTheme(localStorage.getItem("pf_dark") === "true");
+    themeToggle.addEventListener("click", () => {
+      const dark = !document.body.classList.contains("dark"); localStorage.setItem("pf_dark", dark); applyTheme(dark);
+    });
+    const filterButtons = document.querySelectorAll(".filter-button");
+    const projectCards = document.querySelectorAll(".project-card");
+    filterButtons.forEach(button => button.addEventListener("click", () => {
+      const filter = button.dataset.filter;
+      projectCards.forEach(card => {
+        card.hidden = filter !== "all" && card.dataset.category !== filter;
+      });
+      filterButtons.forEach(item => {
+        item.classList.toggle("active", item === button);
+        item.setAttribute("aria-pressed", item === button);
+      });
+    }));
+    const projectModal = document.querySelector("#project-modal");
+    document.querySelectorAll(".project-open").forEach(button => button.addEventListener("click", () => {
+      document.querySelector("#modal-title").textContent = button.dataset.title;
+      document.querySelector("#modal-motivation").textContent = button.dataset.motivation;
+      document.querySelector("#modal-process").textContent = button.dataset.process;
+      document.querySelector("#modal-reflection").textContent = button.dataset.reflection;
+      projectModal.showModal();
+    }));
+    document.querySelector("#modal-close").addEventListener("click", () => projectModal.close());
+    projectModal.addEventListener("click", event => {
+      if (event.target === projectModal) projectModal.close();
+    });
+    projectModal.addEventListener("cancel", event => {
+      event.preventDefault(); projectModal.close();
+    });
+    const activitySearch = document.querySelector("#activity-search");
+    const activityRows = document.querySelectorAll(".activity-table tbody tr");
+    activitySearch.addEventListener("input", () => {
+      const query = activitySearch.value.trim().toLocaleLowerCase();
+      activityRows.forEach(row => {
+        row.hidden = !row.textContent.toLocaleLowerCase().includes(query);
+      });
+    });
+    const menuToggle = document.querySelector("#menu-toggle");
+    const navMenu = document.querySelector("#nav-menu");
+    const navLinks = [...navMenu.querySelectorAll("a")];
+    menuToggle.addEventListener("click", () => {
+      const open = navMenu.classList.toggle("open");
+      menuToggle.setAttribute("aria-expanded", open);
+      menuToggle.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기");
+      menuToggle.textContent = open ? "×" : "☰";
+    });
+    navLinks.forEach(link => link.addEventListener("click", () => {
+      navMenu.classList.remove("open");
+      menuToggle.setAttribute("aria-expanded", "false");
+      menuToggle.setAttribute("aria-label", "메뉴 열기");
+      menuToggle.textContent = "☰";
+    }));
+    window.addEventListener("scroll", () => {
+      const section = navLinks.map(link => document.querySelector(link.hash))
+        .filter(target => target && target.getBoundingClientRect().top <= window.innerHeight).pop();
+      navLinks.forEach(link => link.classList.toggle("active", section && link.hash === `#${section.id}`));
+      document.querySelector("#back-to-top").classList.toggle("visible", window.scrollY >= 300);
+    }, { passive: true });
+    document.querySelector("#back-to-top").addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+    const toast = document.querySelector("#toast");
+    let toastTimer;
+    const showToast = message => {
+      toast.textContent = message;
+      toast.classList.add("visible");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("visible"), 2000);
+    };
+    document.querySelector("#copy-email").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(document.querySelector("#portfolio-email").textContent);
+        showToast("복사되었습니다!");
+      } catch (error) {
+        console.error("이메일 복사에 실패했습니다.", error);
+        showToast("복사 권한을 확인하세요.");
+      }
+    });
+  </script>
 </body>
 </html>
