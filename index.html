@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>오늘의 학교생활</title>
+  <style>
+    :root{font-family:"Pretendard","Noto Sans KR",Arial,sans-serif;color:#20283b;background:#f4f6fb;font-synthesis:none}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;padding:40px 20px}
+    main{max-width:1000px;margin:auto}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
+    h1{font-size:clamp(1.5rem,4vw,2rem);margin:0}
+    header p{color:#778097;margin:8px 0 0}
+    .badge{background:#e8edff;color:#455bd4;border-radius:20px;padding:9px 14px;font-size:.85rem}
+    .exam,.panel{background:#fff;border:1px solid #e8ebf2;border-radius:18px;box-shadow:0 8px 24px #2634570a}
+    .exam{display:flex;justify-content:space-between;align-items:center;padding:24px 28px;margin-bottom:20px}
+    .exam h2,.panel h2{font-size:1.05rem;margin:0 0 7px}
+    .exam p{color:#778097;margin:0;font-size:.9rem}
+    .exam-controls{display:flex;align-items:center;gap:18px}
+    input[type=date]{font:inherit;color:#39435a;border:1px solid #dfe3ed;border-radius:9px;padding:10px}
+    #countdown{min-width:100px;text-align:right;color:#465bd2;font-size:1.45rem;font-weight:750}
+    .grid{display:grid;grid-template-columns: minmax(240px,.8fr) minmax(0,1.5fr);gap:20px}
+    .panel{padding:24px}
+    .panel>p{font-size:.88rem;color:#8991a3;margin:0 0 18px}
+    .goal-form{display:flex;gap:8px;margin-bottom:18px}
+    .goal-form input{min-width:0;flex:1;padding:11px 12px;border:1px solid #dfe3ed;border-radius:9px;font:inherit}
+    button{border:0;border-radius:9px;background:#5368df;color:white;font:inherit;font-weight:650;padding:0 15px;cursor:pointer}
+    button:hover{background:#4054c7}
+    #goals{list-style:none;padding:0;margin:0}
+    #goals li{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid #eff1f5;color:#424b60}
+    #goals li:last-child{border-bottom:0}
+    #goals input{accent-color:#5368df;width:17px;height:17px}
+    #goals li.done span{text-decoration:line-through;color:#9da4b2}
+    .table-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;text-align:center;white-space:nowrap;font-size:.88rem}
+    th,td{padding:13px 10px;border-bottom:1px solid #edf0f5}
+    thead th{color:#788197;font-weight:600;background:#f8f9fc}
+    tbody th{color:#5368df;font-weight:700}
+    tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
+    @media(max-width:680px){body{padding:26px 14px}.grid{grid-template-columns:1fr}.exam{align-items:flex-start;gap:16px;flex-direction:column}.exam-controls{width:100%;justify-content:space-between}#countdown{min-width:auto}header{align-items:flex-start;gap:12px}.badge{white-space:nowrap}}
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div><h1>오늘의 학교생활</h1><p>작은 계획이 알찬 하루를 만들어요.</p></div>
+      <span class="badge">나의 학교 대시보드</span>
+    </header>
+    <section class="exam" aria-labelledby="exam-title">
+      <div><h2 id="exam-title">다음 시험까지</h2><p>시험 날짜를 선택해 남은 날을 확인하세요.</p></div>
+      <div class="exam-controls">
+        <input id="exam-date" type="date" aria-label="시험 날짜">
+        <output id="countdown" aria-live="polite">날짜 선택</output>
+      </div>
+    </section>
+    <div class="grid">
+      <section class="panel" aria-labelledby="goals-title">
+        <h2 id="goals-title">오늘의 목표</h2>
+        <p>오늘 꼭 해내고 싶은 일을 적어보세요.</p>
+        <form class="goal-form" id="goal-form">
+          <input id="goal-input" type="text" placeholder="예: 수학 문제 10개 풀기" aria-label="목표 입력" maxlength="80" required>
+          <button type="submit">추가</button>
+        </form>
+        <ul id="goals" aria-label="목표 목록"></ul>
+      </section>
+      <section class="panel" aria-labelledby="schedule-title">
+        <h2 id="schedule-title">주간 시간표</h2>
+        <p>월요일부터 금요일까지, 1~5교시</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">교시</th><th scope="col">월</th><th scope="col">화</th><th scope="col">수</th><th scope="col">목</th><th scope="col">금</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">1교시</th><td>국어</td><td>영어</td><td>수학</td><td>과학</td><td>사회</td></tr>
+              <tr><th scope="row">2교시</th><td>수학</td><td>과학</td><td>영어</td><td>국어</td><td>체육</td></tr>
+              <tr><th scope="row">3교시</th><td>영어</td><td>사회</td><td>국어</td><td>수학</td><td>미술</td></tr>
+              <tr><th scope="row">4교시</th><td>과학</td><td>국어</td><td>체육</td><td>영어</td><td>수학</td></tr>
+              <tr><th scope="row">5교시</th><td>사회</td><td>수학</td><td>음악</td><td>정보</td><td>창체</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script>
+    const examDate = document.querySelector("#exam-date");
+    const countdown = document.querySelector("#countdown");
+    examDate.addEventListener("input", () => {
+      if (!examDate.value) {
+        countdown.textContent = "날짜 선택";
+        return;
+      }
+      const [year, month, day] = examDate.value.split("-").map(Number);
+      const target = new Date(year, month - 1, day);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const days = Math.round((target - today) / 86400000);
+      countdown.textContent = days > 0 ? `D-${days}` : days < 0 ? `D+${Math.abs(days)}` : "D-Day";
+    });
+    document.querySelector("#goal-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const input = document.querySelector("#goal-input");
+      const text = input.value.trim();
+      if (!text) return;
+      const item = document.createElement("li");
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.setAttribute("aria-label", `${text} 완료`);
+      const label = document.createElement("span");
+      label.textContent = text;
+      checkbox.addEventListener("change", () => item.classList.toggle("done", checkbox.checked));
+      item.append(checkbox, label);
+      document.querySelector("#goals").append(item);
+      input.value = "";
+      input.focus();
+    });
+  </script>
+</body>
+</html>

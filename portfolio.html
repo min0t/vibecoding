@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>중앙고등학교 바이브코딩 시작! - 개인 진학 포트폴리오</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --accent: #4f46e5;
+      --text: #0f172a;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, sans-serif;
+      line-height: 1.6;
+    }
+
+    .nav-bar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 14px 32px;
+      background: var(--card);
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .nav-logo {
+      color: var(--accent);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .nav-menu {
+      display: flex;
+      gap: clamp(10px, 2vw, 24px);
+      margin: 0;
+      padding: 0;
+      overflow-x: auto;
+      list-style: none;
+      white-space: nowrap;
+    }
+
+    .nav-menu a {
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .nav-menu a:hover {
+      color: var(--accent);
+    }
+
+    header,
+    main {
+      padding: 32px;
+    }
+
+    header h1 {
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav-bar" aria-label="주요 메뉴">
+    <a class="nav-logo" href="#intro">중앙고 포트폴리오</a>
+    <ul class="nav-menu">
+      <li><a href="#intro">소개</a></li>
+      <li><a href="#projects">프로젝트</a></li>
+      <li><a href="#roadmap">진로로드맵</a></li>
+      <li><a href="#reading">독서탐구</a></li>
+      <li><a href="#activities">활동기록</a></li>
+    </ul>
+  </nav>
+  <header>
+    <h1>개인 진학 포트폴리오</h1>
+  </header>
+  <main></main>
+</body>
+</html>
