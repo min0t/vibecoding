@@ -869,7 +869,7 @@
   <main>
     <section class="hero" id="intro" aria-labelledby="hero-title">
       <span class="hero-badge">중앙고등학교 바이브코딩 시작!</span>
-      <h1 id="hero-title">[홍길동]의 진로·탐구 포트폴리오</h1>
+      <h1 id="hero-title">[핫도규]의 진로·탐구 포트폴리오</h1>
       <p>데이터와 코딩으로 사회 문제를 해결하는 예비 공학도</p>
       <div class="hero-actions">
         <a href="#projects">프로젝트 보기</a>
@@ -1075,8 +1075,11 @@
     projectModal.addEventListener("click", event => {
       if (event.target === projectModal) projectModal.close();
     });
-    projectModal.addEventListener("cancel", event => {
-      event.preventDefault(); projectModal.close();
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && projectModal.open) {
+        event.preventDefault();
+        projectModal.close();
+      }
     });
     const activitySearch = document.querySelector("#activity-search");
     const activityRows = document.querySelectorAll(".activity-table tbody tr");
